@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مشاريع CS375 مشروحة</title>
+<meta name="claude:search" content="شرح بالعربي لمشروعي CS375 على شكل أجزاء: أوامر لينكس والاختصارات والترجمة ودالة fork، وبعدها جدولة المعالج FCFS و Round Robin. فيه رسومات للعمليات وللجدولة، ومختبر بتغيّر فيه أرقام العمليات وبتشوف الحل خطوة خطوة، وتحليل لنمط أسئلة الكويز التجريبي. Arabic study guide: Linux commands, fork, CPU scheduling, Gantt chart calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@160..700&family=Ubuntu+Mono:wght@400;700&display=swap">
+<style>
+/* Ubuntu's own colours: aubergine terminal, orange accent. Process colours p1/p2/p3 are a colour-blind-safe trio. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a0813);--zone:light-dark(#f7f1f5,#260e1e);--ink:light-dark(#1f0d18,#f6ecf2);--mut:light-dark(#6b5564,#bda7b4);--line:light-dark(#e2d4dd,#4d2d41);--term:light-dark(#300a24,#3d1230);--acc:#e95420;--acct:light-dark(#b93a0e,#ff8a5c);--q:light-dark(#fdebe3,#3a1711);--p1:light-dark(#2370cd,#4b9bf5);--p2:light-dark(#c07f00,#d28e05);--p3:light-dark(#b5307c,#e24d8b);--p1i:light-dark(#fff,#14060f);--p2i:#1f0d18;--p3i:light-dark(#fff,#14060f);--mono:"Ubuntu Mono",Consolas,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:350 17px/1.9 "Readex Pro","Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+.w{max-width:1080px;margin-inline:auto;padding-inline:max(5vw,16px)}
+h1,h2,h3,h4{margin:0;line-height:1.35;font-weight:650;text-wrap:balance}
+h3{font-size:clamp(23px,3.2vw,30px);margin-bottom:12px}h4{font-size:19px;margin:32px 0 8px}
+p{margin:0 0 14px;max-width:70ch}ul,ol{margin:0 0 16px;padding-inline-start:24px;max-width:72ch}li{margin-block:6px}
+b{font-weight:650}a{color:var(--acct)}
+code,.m{font-family:var(--mono);direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}
+code{font-size:1.1em;font-weight:700;white-space:nowrap}.m{font-style:normal;font-size:1.06em;white-space:nowrap}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:#300a24;color:#fff;padding-block:clamp(30px,5vw,60px)}
+.hero h1{font-size:clamp(32px,5.4vw,52px);line-height:1.25}
+.hero p{color:#e6d3df;font-size:18px;margin-top:8px}
+.map{margin-top:clamp(18px,3vw,34px);display:grid;gap:10px}
+.map h2{font-size:19px;font-weight:600}
+.map div{display:flex;flex-wrap:wrap;gap:8px}
+.map b{flex:0 0 100%;font-size:15px;color:#e6d3df;font-weight:500}
+.map a{flex:1 1 118px;display:grid;align-content:space-between;gap:10px;min-height:116px;padding:12px 14px;border-radius:10px;text-decoration:none;background:#fff;color:#300a24;transition:transform .15s}
+.map .two a{background:#e95420}
+.map a:hover{transform:translateY(-3px)}
+.map a code{font-size:21px;justify-self:start}
+.map a span{font-size:14px;line-height:1.5;font-weight:500}.map a i{font-style:normal;font-size:14px;font-weight:650}
+</style>
+<header class="hero" id="home"><div class="w">
+<h1>مشاريع CS375 مشروحة من الصفر</h1>
+<p>كل معلومة بالملفين، مقسومة على 17 جزء، ومربوطة بأسئلة الكويز التجريبي.</p>
+<nav class="map" aria-label="خريطة أسئلة التجريبي">
+<h2>خريطة التجريبي: 9 أسئلة، اضغط على السؤال بوديك على شرحه</h2>
+<div><b>من المشروع الأول: 5 أسئلة</b>
+<a href="#rm"><i>سؤال 1</i><code>rm -r</code><span>حذف مجلد</span></a>
+<a href="#gcc"><i>سؤال 2</i><code>gcc -o</code><span>اسم الملف الناتج</span></a>
+<a href="#fork"><i>سؤال 3</i><code>fork()</code><span>القيمة الراجعة</span></a>
+<a href="#grep"><i>سؤال 4</i><code>grep -r</code><span>البحث بمجلد</span></a>
+<a href="#count"><i>سؤال 6</i><code>fork()</code><span>عدد العمليات</span></a></div>
+<div class="two"><b>من المشروع الثاني: 4 أسئلة</b>
+<a href="#q5"><i>سؤال 5</i><code>waiting[i]</code><span>حساب الانتظار</span></a>
+<a href="#q7"><i>سؤال 7</i><code>FCFS</code><span>ما إلها حصة وقت</span></a>
+<a href="#q8"><i>سؤال 8</i><code>FCFS</code><span>ترتيب الوصول</span></a>
+<a href="#q9"><i>سؤال 9</i><code>RR</code><span>شو بصير بعد أول دور</span></a></div>
+</nav>
+</div></header>
+
+<style>
+.toc{background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+.toc div{display:flex;gap:4px;overflow-x:auto;padding-block:8px;scrollbar-width:thin}
+.toc a{flex:none;padding:7px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.7}
+.toc a:hover{background:var(--zone)}.toc .h{background:#300a24;color:#fff;font-weight:600}.toc .h2{background:#e95420;color:#300a24}
+@media(min-width:900px){.toc{position:sticky;top:0}}
+.toc a[aria-current]{background:var(--q);color:var(--ink);font-weight:600}
+.pg,.crumb,#third,.paged #oneb{display:none}
+.paged .hero:not(.on),.paged main>section:not(.on){display:none}
+.paged .crumb{display:block;margin:0 0 4px;color:var(--mut);font-size:15px}.paged #third.on{display:block}
+.paged .part.on{padding-top:clamp(24px,3vw,40px)}
+.paged .pg{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:34px}
+.pg a{display:grid;align-content:center;min-height:64px;padding:10px 18px;border-radius:12px;text-decoration:none;border:2px solid var(--ink);color:var(--ink);line-height:1.5;font-weight:600}
+.pg a small{font-size:14px;font-weight:400}.pg .n{background:#e95420;border-color:#e95420;color:#1f0d18}.pg a:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.band li a.done::after{content:"✓";margin-inline-start:8px;font-weight:700}
+@media(max-width:460px){.paged .pg{grid-template-columns:1fr}.pg .n{order:-1}}
+</style>
+<nav class="toc" aria-label="أجزاء الصفحة"><div class="w">
+<a href="#home">الرئيسية</a>
+<a class="h" href="#one">المشروع الأول</a><a href="#env">البيئة</a><a href="#anatomy">تشريح الأمر</a><a href="#cmds">الأوامر</a><a href="#chmod">الصلاحيات</a><a href="#keys">الاختصارات</a><a href="#gcc">الترجمة</a><a href="#read">قراءة الكود</a><a href="#fork">الاستنساخ</a><a href="#count">عدد العمليات</a><a href="#mycode">كود المشروع</a>
+<a class="h h2" href="#two">المشروع الثاني</a><a href="#sim">المطلوب</a><a href="#terms">المصطلحات</a><a href="#fcfs">الجدولة بالوصول</a><a href="#rr">الجدولة بالدور</a><a href="#vs">المقارنة</a><a href="#sample">مثال الملف</a><a href="#lab">المختبر</a>
+<a class="h" href="#pattern">نمط الأسئلة</a>
+<a href="#home" id="oneb">رجّعها جزء جزء</a>
+</div></nav>
+
+<main>
+<style>
+.part{padding-block:clamp(32px,4.6vw,58px)}.part.z{background:var(--zone)}
+.steps{list-style:none;padding:0;counter-reset:s;display:grid;gap:12px;max-width:none;margin:0}
+.steps li{counter-increment:s;margin:0;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start}
+.steps li::before{content:counter(s);width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:650}
+.steps p{margin:4px 0 0}
+</style>
+<section class="part" id="plan"><div class="w">
+<h3>كيف تدرسها الليلة</h3>
+<ol class="steps">
+<li><p><b>امشي على الأجزاء بالترتيب مرة وحدة.</b> كل جزء ببني على اللي قبله، والمشروع الثاني بحتاج تكون فاهم جزء قراءة الكود من الأول.</p></li>
+<li><p><b>اكتب بإيدك.</b> كل ما تشوف صندوق «جرّبها بإيدك» افتح الترمنال واكتب الأوامر، وشوف رسالة الخطأ بعينك. الأخطاء هي نفسها خيارات الكويز.</p></li>
+<li><p><b>حل مثال الجدولة على ورقة قبل ما تشوف الرسمة،</b> وبعدها افحص أي أرقام بدك إياها بالمختبر بآخر المشروع الثاني.</p></li>
+<li><p><b>للمراجعة الأخيرة ارجع على ثلاث أشياء:</b> خيارات الأوامر مع gcc (إجا منها 3 أسئلة)، دالة fork (سؤالين)، والجدولة (4 أسئلة). هدول لحالهم غطّوا الأسئلة التسعة كلها.</p></li>
+</ol>
+</div></section>
+
+<style>
+.band{background:#300a24;color:#fff;padding-block:clamp(30px,4.6vw,56px)}
+.band h2{font-size:clamp(29px,4.4vw,44px)}.band p{font-size:18px;margin:8px 0 18px;color:#e6d3df}
+.band.o{background:#e95420;color:#1f0d18}.band.o p{color:#1f0d18}
+.band ol{list-style:none;padding:0;margin:0;max-width:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));gap:2px 20px}
+.band li{margin:0}.band li a{display:block;color:inherit;text-decoration:none;padding:9px 0;border-top:1px solid color-mix(in srgb,currentColor 35%,transparent)}.band li a:hover{text-decoration:underline;text-underline-offset:6px}
+</style>
+<section class="band" id="one"><div class="w">
+<h2>المشروع الأول: لينكس والعمليات</h2>
+<p>الملف ثلاث أقسام: تجهيز لينكس، أوامر الترمنال، وكود الاستنساخ. إجا منه 5 أسئلة بالتجريبي.</p>
+<ol>
+<li><a href="#env">الجزء 1: البيئة</a></li><li><a href="#anatomy">الجزء 2: تشريح الأمر</a></li><li><a href="#cmds">الجزء 3: الأوامر كلها</a></li><li><a href="#chmod">الجزء 4: الصلاحيات</a></li><li><a href="#keys">الجزء 5: الاختصارات</a></li><li><a href="#gcc">الجزء 6: الترجمة والتشغيل</a></li><li><a href="#read">الجزء 7: قراءة الكود</a></li><li><a href="#fork">الجزء 8: الاستنساخ</a></li><li><a href="#count">الجزء 9: عدد العمليات</a></li><li><a href="#mycode">الجزء 10: كود المشروع</a></li>
+</ol>
+</div></section>
+
+<section class="part" id="env"><div class="w">
+<h3>الجزء 1: البيئة، لينكس جوّا جهازك</h3>
+<p>القسم الأول بالملف (PART I) طلبه بسيط: يكون عندك لينكس تشتغل عليه.</p>
+<ol>
+<li>نزّل برنامج VirtualBox، وهو برنامج بعمل كمبيوتر وهمي (Virtual Machine) جوّا جهازك.</li>
+<li>نزّل عليه نظام Linux، والملف بنصح بتوزيعة Ubuntu كخيار مناسب.</li>
+<li>سمّي الجهاز الوهمي باسمك على شكل <code>First.Last</code> زي ما هو مكتوب.</li>
+</ol>
+<p>إذا عندك لينكس أصلاً بتنط على القسم الثاني مباشرة. وانتبه على الفرق بين الأسماء: VirtualBox هو البرنامج، والجهاز الوهمي هو الكمبيوتر اللي جواته، و Ubuntu هو النظام اللي شغّال عليه.</p>
+<p>الملف حاطط أربع فيديوهات مساعدة: <a href="https://www.youtube.com/watch?v=sWbUDq4S6Y8">مقدمة عن لينكس</a>، <a href="https://www.youtube.com/watch?v=nvdnQX9UkMY">استخدام الجهاز الوهمي</a>، <a href="https://www.youtube.com/watch?v=yXMb7SC9gHg">تشغيل برنامج <bdi dir="ltr">C++</bdi> على لينكس</a>، و<a href="https://www.youtube.com/watch?v=Cw-3bvAAkc0">تشغيل ملف بايثون على لينكس</a>.</p>
+</div></section>
+
+<style>
+table{border-collapse:collapse;width:100%;margin:6px 0 18px}
+th{font-weight:600;font-size:14px;color:var(--mut);text-align:start;padding:7px 10px;border-bottom:2px solid var(--ink);line-height:1.5}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.7;font-size:16px}
+td:first-child,th:first-child{padding-inline-start:0}td:last-child,th:last-child{padding-inline-end:0}
+.en{direction:ltr;text-align:left;color:var(--mut);font-size:15px;font-weight:400}
+thead .en{font-size:14px}.en code{color:var(--ink)}
+.ok{background:color-mix(in srgb,var(--acc) 15%,transparent)}.ok td:first-child{padding-inline-start:10px}.ok td:last-child{padding-inline-end:10px}
+.scroll,pre{overflow-x:auto}
+.ana{direction:ltr;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:18px 0 22px;text-align:center}
+.ana div{background:var(--term);color:#fff;padding:18px 8px 14px;display:grid;gap:8px;align-content:start}
+.ana div:first-child{border-radius:12px 0 0 12px}.ana div:last-child{border-radius:0 12px 12px 0}
+.ana code{font-size:clamp(28px,6.4vw,50px);line-height:1.1}.ana b{font-size:17px}.ana span{font-size:15px;line-height:1.6;color:#e6d3df;direction:rtl}
+.ana div:nth-child(2){background:#e95420;color:#1f0d18}.ana div:nth-child(2) span{color:#1f0d18}
+@media(max-width:600px){.cmd thead{display:none}.cmd tr{display:grid;padding-block:11px;border-bottom:1px solid var(--line)}.cmd td{border:0;padding:1px 0!important}.cmd td code{white-space:normal}.cmd .en{text-align:right}.cmd tr.ok{padding-inline:10px}}
+</style>
+<section class="part z" id="anatomy"><div class="w">
+<h3>الجزء 2: تشريح الأمر، كيف تقرأ أي سطر</h3>
+<p>كل سطر بالترمنال تقريباً مبني من ثلاث قطع. إذا عرفت تقراها بتعرف تفرّق بين خيارات السؤال المتشابهة.</p>
+<div class="ana">
+<div><code>rm</code><b>الأمر</b><span>شو بدي أعمل؟ امسح</span></div>
+<div><code>-r</code><b>الخيار</b><span>كيف أعمله؟ مع كل اللي جواته</span></div>
+<div><code>Test</code><b>الهدف</b><span>على مين؟ المجلد هاد</span></div>
+</div>
+<p>الحرف اللي بعد الشرطة هو اللي بغيّر المعنى، وأغلبه أول حرف من كلمة إنجليزية. احفظ الكلمة وبتحفظ الخيار:</p>
+<table class="cmd"><thead><tr><th>الخيار</th><th>معناه</th><th class="en">Word</th><th class="en">Used with</th></tr></thead><tbody>
+<tr><td><code>-r</code></td><td>ادخل على المجلد وكل اللي جواته</td><td class="en">recursive</td><td class="en"><code>rm, cp, grep</code></td></tr>
+<tr><td><code>-f</code></td><td>غصب، بدون سؤال وبدون رسالة</td><td class="en">force</td><td class="en"><code>rm</code></td></tr>
+<tr><td><code>-a</code></td><td>كل إشي، حتى المخفي</td><td class="en">all</td><td class="en"><code>ls, uname</code></td></tr>
+<tr><td><code>-l</code></td><td>عرض طويل بالتفاصيل</td><td class="en">long</td><td class="en"><code>ls</code></td></tr>
+<tr><td><code>-d</code></td><td>المجلد نفسه، مش محتواه</td><td class="en">directory</td><td class="en"><code>ls</code></td></tr>
+<tr><td><code>-s</code></td><td>رابط رمزي، يعني اختصار</td><td class="en">symbolic</td><td class="en"><code>ln</code></td></tr>
+<tr><td><code>-o</code></td><td>اسم الملف الناتج</td><td class="en">output</td><td class="en"><code>gcc</code></td></tr>
+</tbody></table>
+</div></section>
+
+<style>
+.btn{font:600 16px/1.4 "Readex Pro",Tahoma,sans-serif;min-height:44px;padding:9px 18px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}.btn:hover{background:var(--ink);color:var(--bg)}
+.btn.lit{border-color:#fff;color:#fff}.btn.lit:hover{background:#fff;color:#300a24}
+.cov tbody tr{cursor:pointer}.cov tbody tr:not(.show) td:not(:first-child){filter:blur(7px);opacity:.55;user-select:none}
+.q{background:var(--q);border-radius:14px;padding:clamp(16px,2.6vw,26px);margin:26px 0}
+.q h4{margin:0 0 8px}.q>:last-child{margin-bottom:0}.q table{margin-bottom:12px}.q td,.q th{border-color:color-mix(in srgb,var(--acc) 38%,transparent)}
+.term{background:var(--term);color:#fff;border-radius:12px;margin:18px 0 22px;padding:14px 18px 16px;position:relative}
+.term h4{margin:0 0 6px;padding-block:9px;font-size:16px;line-height:1.6;padding-inline-end:90px}
+.term pre{margin:0;direction:ltr;text-align:left;font:400 17px/1.75 var(--mono)}
+.term pre span{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding-left:20px;text-indent:-20px}.term pre.sh span::before{content:"$ ";color:#8ae234;font-weight:700}
+.term .cp{position:absolute;inset-inline-end:14px;top:14px;min-height:44px;padding:4px 16px;border:1px solid #a98aa0;border-radius:8px;background:transparent;color:#fff;font:500 15px "Readex Pro",Tahoma,sans-serif;cursor:pointer}.term .cp:hover{background:#fff;color:#300a24}
+.term p{margin:0 0 8px;color:#e6d3df;font-size:15px}
+.pairs{list-style:none;padding:0;max-width:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 32px}
+.pairs li{border-top:1px solid var(--line);padding:10px 0;margin:0}
+</style>
+<section class="part" id="cmds"><div class="w">
+<h3>الجزء 3: الأوامر كلها</h3>
+<p>جدول الملف فيه 44 أمر. هون مقسومين حسب شغلهم، وأوامر الصلاحيات والترجمة إلها أجزاء لحالها بعد شوي. العمود الإنجليزي هو وصف الملف نفسه، وهو مهم لأنه صياغة الكويز قريبة منه: كلمة "recursively" بسؤال 4 موجودة حرفياً بالملف.</p>
+<button class="btn" id="cover" aria-pressed="false">غطّي الشرح واختبر حالك</button>
+
+<h4>وين أنا وشو حواليّ؟</h4>
+<table class="cmd k"><thead><tr><th>الأمر</th><th>شو بعمل</th><th class="en">Description in the file</th></tr></thead><tbody>
+<tr><td><code>ls</code></td><td>بعرض أسماء الملفات والمجلدات اللي بمكانك الحالي.</td><td class="en">directory listing</td></tr>
+<tr><td><code>ls -al</code></td><td>بعرض كل إشي بالتفصيل، حتى الملفات المخفية اللي اسمها ببدأ بنقطة.</td><td class="en">formatted listing with hidden files</td></tr>
+<tr><td><code>ls -ld dir</code></td><td>بعرض صلاحيات المجلد نفسه، مش الملفات اللي جواته.</td><td class="en">show permissions on dir</td></tr>
+<tr><td><code>cd</code></td><td>لحاله بدون هدف: برجّعك على مجلدك الرئيسي.</td><td class="en">change to home</td></tr>
+<tr><td><code>cd dir</code></td><td>بدخّلك على المجلد.</td><td class="en">change directory to dir</td></tr>
+<tr><td><code>pwd</code></td><td>بطبع مسار المكان اللي إنت فيه هسا.</td><td class="en">show current directory</td></tr>
+</tbody></table>
+
+<h4>إنشاء ونسخ ونقل</h4>
+<table class="cmd k"><thead><tr><th>الأمر</th><th>شو بعمل</th><th class="en">Description in the file</th></tr></thead><tbody>
+<tr><td><code>mkdir dir</code></td><td>بعمل مجلد جديد.</td><td class="en">create a directory dir</td></tr>
+<tr><td><code>touch file</code></td><td>بعمل ملف فاضي. وإذا الملف موجود بحدّث وقت تعديله بس، والمحتوى ما بتغير.</td><td class="en">create or update file</td></tr>
+<tr><td><code>cat &gt; file</code></td><td>اللي بتكتبه على الكيبورد بنحفظ بالملف. وإذا الملف موجود بنمسح القديم وبحل محله الجديد.</td><td class="en">place standard input into file</td></tr>
+<tr><td><code>cp file1 file2</code></td><td>بنسخ الأول على الثاني، والأصل بضل مكانه.</td><td class="en">copy file1 to file2</td></tr>
+<tr><td><code>cp -r dir1 dir2</code></td><td>بنسخ مجلد كامل. وإذا الثاني مش موجود بعمله.</td><td class="en">copy dir1 to dir2; create dir2 if it doesn't exist</td></tr>
+<tr><td><code>mv file1 file2</code></td><td>بغيّر الاسم أو بنقل. وإذا الثاني مجلد موجود، بنقل الأول لجواته.</td><td class="en">rename or move file1 to file2; if file2 is an existing directory, moves file1 into it</td></tr>
+<tr><td><code>ln -s file link</code></td><td>بعمل اختصار: الاسم الثاني بأشّر على الملف الأول.</td><td class="en">create symbolic link link to file</td></tr>
+</tbody></table>
+<p>لما تكتب بالأمر <code>cat &gt; file</code> بتخلّص بالضغط على <code>Ctrl+D</code> وبنحفظ الملف. ونسخ مجلد بدون الخيار <code>-r</code> ما بزبط: الأمر بتخطّى المجلد وبعطيك رسالة "omitting directory" بدل النسخ.</p>
+
+<div id="rm"></div>
+<h4>الحذف</h4>
+<table class="cmd k"><thead><tr><th>الأمر</th><th>شو بعمل</th><th class="en">Description in the file</th></tr></thead><tbody>
+<tr><td><code>rm file</code></td><td>بمسح ملف.</td><td class="en">delete file</td></tr>
+<tr><td><code>rm -f file</code></td><td>بمسح ملف غصب: ما بسأل، وما بعطي خطأ لو الملف مش موجود.</td><td class="en">force remove file</td></tr>
+<tr><td><code>rm -r dir</code></td><td>بمسح مجلد بكل اللي جواته.</td><td class="en">delete directory dir</td></tr>
+<tr><td><code>rm -rf dir</code></td><td>بمسح مجلد بكل اللي جواته غصب وبدون سؤال. خطير، وما في رجعة.</td><td class="en">force remove directory dir (use with care)</td></tr>
+</tbody></table>
+
+<aside class="q">
+<h4>سؤال 1 بالتجريبي: أي أمر بمسح المجلد Test مع كل اللي جواته؟</h4>
+<p>الجواب <code>rm -r Test</code> لأنه الوحيد اللي بدخل على المجلد. جرّبت الخيارات الخمسة على لينكس، وهاي النتيجة:</p>
+<table class="cmd"><thead><tr><th>الخيار</th><th>شو صار</th><th class="en">Message</th></tr></thead><tbody>
+<tr class="ok"><td><code>rm -r Test</code></td><td>انمسح المجلد بكل محتوياته</td><td class="en"></td></tr>
+<tr><td><code>rm -f Test</code></td><td>ما انمسح</td><td class="en">cannot remove 'Test': Is a directory</td></tr>
+<tr><td><code>rmdir -f Test</code></td><td>ما انمسح، ما في خيار بهاد الحرف</td><td class="en">invalid option -- 'f'</td></tr>
+<tr><td><code>rm Test</code></td><td>ما انمسح</td><td class="en">cannot remove 'Test': Is a directory</td></tr>
+<tr><td><code>delete -r Test</code></td><td>ما انمسح، هاد مش أمر أصلاً</td><td class="en">delete: command not found</td></tr>
+</tbody></table>
+<p>المصيدة هون الخيار <code>-f</code>: كلمة "force" بتوحي إنه بمسح أي إشي، بس هو بمنع السؤال ورسائل الخطأ عن ملف مش موجود، وما بدخل على المجلدات. والأمر rmdir بمسح المجلد الفاضي بس.</p>
+</aside>
+
+<div id="grep"></div>
+<h4>قراءة الملفات والبحث فيها</h4>
+<table class="cmd k"><thead><tr><th>الأمر</th><th>شو بعمل</th><th class="en">Description in the file</th></tr></thead><tbody>
+<tr><td><code>more file</code></td><td>بعرض محتوى الملف صفحة صفحة.</td><td class="en">output the contents of file</td></tr>
+<tr><td><code>head file</code></td><td>أول 10 سطور من الملف.</td><td class="en">output the first 10 lines of file</td></tr>
+<tr><td><code>tail file</code></td><td>آخر 10 سطور من الملف.</td><td class="en">output the last 10 lines of file</td></tr>
+<tr><td><code>grep pattern files</code></td><td>بدوّر على كلمة جوّا ملفات إنت بتحددها.</td><td class="en">search for pattern in files</td></tr>
+<tr><td><code>grep -r pattern dir</code></td><td>بدوّر على الكلمة بكل الملفات جوّا المجلد وفروعه.</td><td class="en">search recursively for pattern in dir</td></tr>
+<tr><td><code>command | grep pattern</code></td><td>بفلتر ناتج أمر ثاني، وبعرض بس السطور اللي فيها الكلمة.</td><td class="en">search for pattern in the output of command</td></tr>
+</tbody></table>
+<p>الخط العمودي <code>|</code> اسمه pipe، وشغله ياخذ ناتج الأمر اللي قبله ويدخّله على الأمر اللي بعده.</p>
+
+<aside class="q">
+<h4>سؤال 4 بالتجريبي: أي أمر بدوّر على كلمة error بكل ملفات المجلد logs وفروعه؟</h4>
+<p>الجواب <code>grep -r "error" logs</code> وهاي نتيجة كل خيار لما جرّبته:</p>
+<table class="cmd"><thead><tr><th>الخيار</th><th>شو صار</th><th class="en">Message</th></tr></thead><tbody>
+<tr><td><code>grep "error" logs</code></td><td>ما بحث، لأنه الهدف مجلد مش ملف</td><td class="en">logs: Is a directory</td></tr>
+<tr><td><code>grep -d "error" logs</code></td><td>الحرف هاد إله معنى ثاني، فطلع خطأ</td><td class="en">invalid argument 'error'</td></tr>
+<tr><td><code>find "error" logs</code></td><td>دوّر على ملف اسمه هيك، مش على كلمة جوّا الملفات</td><td class="en">'error': No such file or directory</td></tr>
+<tr><td><code>search -r "error" logs</code></td><td>هاد مش أمر أصلاً</td><td class="en">search: command not found</td></tr>
+<tr class="ok"><td><code>grep -r "error" logs</code></td><td>لقى الكلمة بالمجلد وبالفرع اللي جواته</td><td class="en">logs/old/web.log:error 404</td></tr>
+</tbody></table>
+<p>مفتاح الحل كلمتين بنص السؤال: "recursively" و "subdirectories"، والثنتين بأشّروا على الخيار <code>-r</code> بالجواب.</p>
+</aside>
+
+<h4>معلومات المستخدم والجهاز</h4>
+<table class="cmd k"><thead><tr><th>الأمر</th><th>شو بعمل</th><th class="en">Description in the file</th></tr></thead><tbody>
+<tr><td><code>whoami</code></td><td>اسم المستخدم اللي إنت داخل فيه.</td><td class="en">who you are logged in as</td></tr>
+<tr><td><code>w</code></td><td>مين كل المستخدمين الداخلين على الجهاز هسا.</td><td class="en">display who is online</td></tr>
+<tr><td><code>date</code></td><td>التاريخ والوقت الحالي.</td><td class="en">show the current date and time</td></tr>
+<tr><td><code>cal</code></td><td>تقويم الشهر الحالي.</td><td class="en">show this month's calendar</td></tr>
+<tr><td><code>uptime</code></td><td>من قديش الجهاز شغّال.</td><td class="en">show current uptime</td></tr>
+<tr><td><code>uname -a</code></td><td>معلومات نواة النظام.</td><td class="en">show kernel information</td></tr>
+<tr><td><code>cat /proc/cpuinfo</code></td><td>معلومات المعالج.</td><td class="en">CPU information</td></tr>
+<tr><td><code>cat /proc/meminfo</code></td><td>معلومات الذاكرة.</td><td class="en">memory information</td></tr>
+<tr><td><code>du</code></td><td>قديش المجلد ماخذ مساحة.</td><td class="en">show directory space usage</td></tr>
+<tr><td><code>df</code></td><td>قديش مستخدم وقديش فاضي من القرص.</td><td class="en">show disk usage</td></tr>
+<tr><td><code>free</code></td><td>استخدام الذاكرة وذاكرة التبديل، مش القرص.</td><td class="en">show memory and swap usage</td></tr>
+</tbody></table>
+
+<h4>المساعدة والترمنال</h4>
+<table class="cmd k"><thead><tr><th>الأمر</th><th>شو بعمل</th><th class="en">Description in the file</th></tr></thead><tbody>
+<tr><td><code>man command</code></td><td>دليل الاستخدام لأي أمر.</td><td class="en">show the manual for command</td></tr>
+<tr><td><code>which app</code></td><td>أي نسخة رح تشتغل لو كتبت اسم البرنامج.</td><td class="en">show which app will run by default</td></tr>
+<tr><td><code>whereis app</code></td><td>كل الأماكن المحتملة للبرنامج.</td><td class="en">show possible locations of app</td></tr>
+<tr><td><code>clear</code></td><td>بنظّف الشاشة بس.</td><td class="en">clear the terminal</td></tr>
+<tr><td><code>exit</code></td><td>بطلّعك من الجلسة.</td><td class="en">log out of the current session</td></tr>
+</tbody></table>
+
+<h4>أوامر بتشبه بعض، والفرق بجملة</h4>
+<ul class="pairs">
+<li>الأمر <code>whoami</code> بحكيلك مين إنت، والأمر <code>w</code> بحكيلك مين كل الموجودين.</li>
+<li>الأمر <code>du</code> لمساحة مجلد، و <code>df</code> للقرص كله، و <code>free</code> للذاكرة.</li>
+<li>الأمر <code>which</code> بعطيك النسخة اللي رح تشتغل، و <code>whereis</code> بعطيك كل الأماكن.</li>
+<li>الأمر <code>cp</code> بخلّي الأصل مكانه، و <code>mv</code> بشيله من مكانه.</li>
+<li>الأمر <code>touch</code> ما بلمس المحتوى، و <code>cat &gt;</code> بمسح القديم وبكتب الجديد.</li>
+<li>الأمر <code>ls -al</code> لكل اللي جوّا المجلد، و <code>ls -ld</code> للمجلد نفسه.</li>
+<li>الأمر <code>head</code> من أول الملف، و <code>tail</code> من آخره، و <code>more</code> كله.</li>
+<li>الأمر <code>clear</code> بنظّف الشاشة وإنت لسا جوّا، و <code>exit</code> بطلّعك.</li>
+</ul>
+
+<div class="term"><button class="cp">نسخ</button><h4>جرّبها بإيدك: الحذف والبحث</h4>
+<p>اكتبهم سطر سطر واقرأ الرسالة بعد كل واحد. السطور 3 و 4 و 8 لازم تعطيك خطأ، وهي نفسها الخيارات الغلط بالتجريبي.</p>
+<pre class="sh"><span>mkdir Test</span><span>touch Test/a.txt</span><span>rm Test</span><span>rm -f Test</span><span>rm -r Test</span><span>mkdir logs</span><span>echo "error 404" &gt; logs/web.txt</span><span>grep "error" logs</span><span>grep -r "error" logs</span><span>ls logs | grep web</span></pre></div>
+</div></section>
+
+<style>
+.oct{direction:ltr;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:18px 0 10px}
+.oct>div{background:var(--term);color:#fff;padding:14px 8px 18px;text-align:center}
+.oct>div:first-child{border-radius:12px 0 0 12px}.oct>div:last-child{border-radius:0 12px 12px 0}
+.oct output{display:block;font:700 clamp(46px,9vw,76px)/1.1 var(--mono)}.oct b{display:block;font-size:16px}.oct small{display:block;font:400 15px/1.4 var(--mono);color:#e6d3df;margin-bottom:10px}
+.oct button{width:min(30%,58px);height:52px;margin:0 1px;padding:0;border:0;border-radius:8px;background:#5b3450;color:#e6d3df;font:700 19px/1.1 var(--mono);cursor:pointer}
+.oct button i{display:block;font-style:normal;font-weight:400;font-size:14px}.oct button[aria-pressed=true]{background:#e95420;color:#1f0d18}
+</style>
+<section class="part z" id="chmod"><div class="w">
+<h3>الجزء 4: الصلاحيات بالأرقام</h3>
+<p>الأمر <code>chmod octal file</code> بغيّر صلاحيات الملف برقم من ثلاث خانات. من اليسار: الخانة الأولى للمالك، والثانية للمجموعة، والثالثة لباقي الناس. وكل صلاحية إلها رقم ثابت: القراءة 4، الكتابة 2، التنفيذ 1. بتجمع أرقام كل خانة لحالها.</p>
+<p>اضغط على الحروف وشوف الرقم كيف بتغيّر:</p>
+<div class="oct" id="oct">
+<div><b>المالك</b><small>user</small><output>7</output><button aria-pressed="true">r<i>4</i></button><button aria-pressed="true">w<i>2</i></button><button aria-pressed="true">x<i>1</i></button></div>
+<div><b>المجموعة</b><small>group</small><output>5</output><button aria-pressed="true">r<i>4</i></button><button aria-pressed="false">w<i>2</i></button><button aria-pressed="true">x<i>1</i></button></div>
+<div><b>باقي الناس</b><small>world</small><output>4</output><button aria-pressed="true">r<i>4</i></button><button aria-pressed="false">w<i>2</i></button><button aria-pressed="false">x<i>1</i></button></div>
+</div>
+<p>الناتج: <code id="octcmd">chmod 754 file</code> وبظهر مع <code>ls -l</code> على شكل <code id="octstr">rwxr-xr--</code> بأول السطر، وقبلها شرطة إذا كان ملف أو حرف <code>d</code> إذا كان مجلد.</p>
+<table><thead><tr><th>الرقم</th><th>الشكل</th><th>المعنى</th></tr></thead><tbody>
+<tr><td><code>755</code></td><td><code>rwxr-xr-x</code></td><td>المالك كل إشي، والباقي قراءة وتنفيذ</td></tr>
+<tr><td><code>644</code></td><td><code>rw-r--r--</code></td><td>المالك قراءة وكتابة، والباقي قراءة بس</td></tr>
+<tr><td><code>700</code></td><td><code>rwx------</code></td><td>المالك كل إشي، والباقي ولا إشي</td></tr>
+<tr><td><code>777</code></td><td><code>rwxrwxrwx</code></td><td>الكل بقدر يعمل كل إشي</td></tr>
+</tbody></table>
+<p>الوصف بالملف: القراءة read، الكتابة write، التنفيذ execute، وبتنجمع لكل من user و group و world على حدة.</p>
+</div></section>
+
+<section class="part" id="keys"><div class="w">
+<h3>الجزء 5: الاختصارات السبعة</h3>
+<table class="cmd k"><thead><tr><th>الاختصار</th><th>شو بعمل</th><th class="en">Description in the file</th></tr></thead><tbody>
+<tr><td><code>Ctrl+C</code></td><td>بوقف الأمر الحالي نهائياً.</td><td class="en">halts the current command</td></tr>
+<tr><td><code>Ctrl+Z</code></td><td>بجمّد الأمر الحالي مؤقتاً، وبتقدر ترجّعه يكمّل.</td><td class="en">stops the current command; resume with fg (foreground) or bg (background)</td></tr>
+<tr><td><code>Ctrl+D</code></td><td>بطلّعك من الجلسة، زي أمر الخروج.</td><td class="en">log out of the current session, similar to exit</td></tr>
+<tr><td><code>Ctrl+W</code></td><td>بمسح كلمة وحدة من السطر.</td><td class="en">erases one word in the current line</td></tr>
+<tr><td><code>Ctrl+U</code></td><td>بمسح السطر كله.</td><td class="en">erases the whole line</td></tr>
+<tr><td><code>Ctrl+R</code></td><td>بتكتب جزء من أمر قديم وبطلّعلك إياه.</td><td class="en">type to bring up a recent command</td></tr>
+<tr><td><code>!!</code></td><td>بعيد آخر أمر كتبته.</td><td class="en">repeats the last command</td></tr>
+</tbody></table>
+<ul>
+<li>أهم فرق: <code>Ctrl+C</code> إنهاء وما في رجعة، و <code>Ctrl+Z</code> تجميد. بعد التجميد بتكتب <code>fg</code> بكمّل قدامك، أو <code>bg</code> بكمّل بالخلفية.</li>
+<li>للحفظ: حرف W من Word يعني كلمة، وحرف R من Recent يعني أمر قديم، وحرف C من Cancel يعني إلغاء.</li>
+</ul>
+</div></section>
+
+<section class="part z" id="gcc"><div class="w">
+<h3>الجزء 6: الترجمة والتشغيل</h3>
+<p>بايثون بتشغّل الملف مباشرة، بس لغة C لأ: لازم المترجم gcc يحوّل الكود لملف تنفيذي أول، وبعدها بتشغّل الملف الناتج. يعني دايماً خطوتين.</p>
+<table class="cmd k"><thead><tr><th>الأمر</th><th>شو بعمل</th><th class="en">Description in the file</th></tr></thead><tbody>
+<tr><td><code>gcc code</code></td><td>بترجم الكود، والناتج بطلع باسم افتراضي ثابت.</td><td class="en">compile C/C++ code</td></tr>
+<tr><td><code>gcc code -o out</code></td><td>بترجم الكود، والناتج بطلع بالاسم اللي إنت كتبته.</td><td class="en">compile C/C++ code into an executable named out</td></tr>
+<tr><td><code>./out</code></td><td>بشغّل الملف التنفيذي اللي بالمجلد الحالي.</td><td class="en">execute out</td></tr>
+<tr><td><code>gcc --version</code></td><td>رقم إصدار المترجم.</td><td class="en">show the version of the gcc compiler</td></tr>
+</tbody></table>
+<h4>اسم الملف الناتج هو كل القصة</h4>
+<table class="wr"><thead><tr><th>أمر الترجمة</th><th>الملف الناتج</th><th>كيف بتشغّله</th></tr></thead><tbody>
+<tr><td><code>gcc mock.c</code></td><td><code>a.out</code></td><td><code>./a.out</code></td></tr>
+<tr><td><code>gcc mock.c -o mockout</code></td><td><code>mockout</code></td><td><code>./mockout</code></td></tr>
+</tbody></table>
+<ul>
+<li>النقطة والشرطة <code>./</code> معناها «من المجلد اللي أنا فيه». بدونها لينكس بقول "command not found" حتى لو الملف قدامك.</li>
+<li>الترتيب مش مهم: <code>gcc -o mockout mock.c</code> بتعطي نفس النتيجة. المهم الاسم يكون بعد الخيار <code>-o</code> مباشرة.</li>
+<li>المشروع الثاني على نفس النمط: <code>gcc scheduler.c -o scheduler</code> وبعدها <code>./scheduler</code> للتشغيل.</li>
+</ul>
+<aside class="q">
+<h4>سؤال 2 بالتجريبي: صح ولا خطأ؟</h4>
+<p>الطالب بده ملف تنفيذي اسمه mockout، وكتب هالسطرين:</p>
+<pre class="m" style="white-space:pre;margin:0 0 12px;text-align:left"><b>gcc mock.c
+./mockout</b></pre>
+<p>الجواب خطأ (False). السطر الأول ناقصه <code>-o</code> فالناتج طلع باسم <code>a.out</code> والسطر الثاني بدوّر على ملف مش موجود. لما جرّبتها طلعت رسالة "No such file or directory" على السطر الثاني. التصحيح: <code>gcc mock.c -o mockout</code> والتشغيل بضل زي ما هو.</p>
+</aside>
+<div class="term"><button class="cp">نسخ</button><h4>جرّبها بإيدك: شوف الاسم كيف بفرق</h4>
+<p>استخدم ملف <code>fork.c</code> اللي عندك من المشروع، بمجلد جديد. أول تشغيل لازم يفشل لأنه الناتج لسا باسم ثاني.</p>
+<pre class="sh"><span>gcc fork.c</span><span>ls</span><span>./fork</span><span>./a.out</span><span>gcc fork.c -o fork</span><span>./fork</span></pre></div>
+</div></section>
+
+<section class="part" id="read"><div class="w">
+<h3>الجزء 7: قراءة كود C وإنت جاي من بايثون</h3>
+<p>أسئلة الكود بالتجريبي كلها قراءة وتتبّع، ما في ولا سؤال طلب تكتب برنامج. فبكفيك تقرأ هاي السطور وتعرف مقابلها:</p>
+<table class="cmd"><thead><tr><th class="en">Python</th><th class="en">C</th><th>انتبه</th></tr></thead><tbody>
+<tr><td class="en"><code>print("Hi")</code></td><td class="en"><code>printf("Hi\n");</code></td><td>السطر الجديد بتكتبه بإيدك، وكل أمر آخره فاصلة منقوطة.</td></tr>
+<tr><td class="en"><code>print(x)</code></td><td class="en"><code>printf("%d\n", x);</code></td><td>رمز النسبة مع الحرف هو المكان اللي بنطبع فيه الرقم.</td></tr>
+<tr><td class="en"><code>x = 5</code></td><td class="en"><code>int x = 5;</code></td><td>لازم تحدد نوع المتغير، وهون عدد صحيح.</td></tr>
+<tr><td class="en"><code>n = int(input())</code></td><td class="en"><code>scanf("%d", &amp;n);</code></td><td>بقرأ رقم من المستخدم وبخزّنه بالمتغير.</td></tr>
+<tr><td class="en"><code>a = [0] * 10</code></td><td class="en"><code>int a[10];</code></td><td>مصفوفة حجمها ثابت، وأول خانة رقمها صفر.</td></tr>
+<tr><td class="en"><code>for i in range(n):</code></td><td class="en"><code>for (i = 0; i &lt; n; i++)</code></td><td>نفس اللفة: من الصفر لحد قبل الأخير بواحد.</td></tr>
+<tr><td class="en"><code>if x == 0:</code></td><td class="en"><code>if (x == 0) { }</code></td><td>الأقواس المعقوفة بدل المسافات.</td></tr>
+<tr><td class="en"><code>elif x &gt; 0:</code></td><td class="en"><code>else if (x &gt; 0) { }</code></td><td>كلمتين بدل كلمة.</td></tr>
+<tr><td class="en"><code>x += 3</code></td><td class="en"><code>x += 3;</code></td><td>زيد على القيمة القديمة، زي بايثون بالضبط.</td></tr>
+<tr><td class="en"><code>x % 2</code></td><td class="en"><code>x % 2</code></td><td>باقي القسمة. إذا طلع صفر فالرقم زوجي.</td></tr>
+</tbody></table>
+<p>كمان ثلاث أشياء بتشوفها بكود المشروع: السطر <code>#include</code> زي import ببايثون، والدالة <code>main</code> هي نقطة البداية، والرمز <code>%u</code> بطبع عدد صحيح بدون إشارة سالبة.</p>
+<p>ولما تشوف قوسين مربعين زي <code>arrival[i]</code> اقرأها هيك: وقت وصول العملية رقم i بالمصفوفة. هيك بصير كود الجدولة جملة عربية عادية.</p>
+</div></section>
+
+<style>
+.walk{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);border-radius:12px;overflow:hidden;margin:14px 0 22px;background:var(--zone)}
+.z .walk{background:var(--bg)}
+.walk>code{background:var(--term);color:#fff;text-align:left;padding:6px 16px;white-space:pre-wrap;font-weight:400;font-size:16.5px;line-height:1.7;display:block}
+.walk>span{padding:6px 16px;font-size:15.5px;line-height:1.75}
+.walk>:nth-child(-n+2){padding-top:14px}.walk>:nth-last-child(-n+2){padding-bottom:14px}
+.walk .sep{grid-column:1/-1;background:var(--acc);color:#1f0d18;font-weight:600;font-size:15px;padding:3px 16px;text-align:center}
+.l{display:block;font-style:normal;white-space:pre-wrap;overflow-wrap:anywhere}.l b{font-weight:400}
+.t1{color:#f0a6dd}.t2{color:#a9e86a}.t3{color:#9cc4f5}.t4{color:#ffc27a}
+@media(max-width:900px){.walk{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.walk>code{font-size:15.5px}}
+@media(max-width:640px){.walk{grid-template-columns:minmax(0,1fr)}.walk>:nth-child(2){padding-top:6px}.walk>:nth-last-child(2){padding-bottom:6px}.walk>span{padding-bottom:12px}}
+.who{font-weight:600}.who::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:8px;background:var(--p1)}.who.c::before{background:var(--p2)}
+</style>
+<section class="part z" id="fork"><div class="w">
+<h3>الجزء 8: الدالة fork، برنامج بستنسخ حاله</h3>
+<p>الدالة <code>fork()</code> بتعمل نسخة عن البرنامج وهو شغّال. قبلها في عملية وحدة، وبعدها في ثنتين: الأب (Parent) وهو الأصل، والابن (Child) وهو النسخة.</p>
+<p>تخيّلها هيك: إنت بنص الامتحان، وحد صوّر ورقتك زي ما هي وأعطاها لطالب ثاني. إنتو الاثنين بتكمّلوا من نفس السؤال، وكل واحد بكتب على ورقته. ومن هون بطلع معك نتيجتين:</p>
+<ul>
+<li>الكود اللي بعد السطر هاد بنفّذوه الأب والابن، كل واحد لحاله.</li>
+<li>المتغيرات بتنفصل: إذا الابن زاد 10 على <code>x</code> وكانت 5، عنده بتصير 15، وعند الأب بتضل 5.</li>
+</ul>
+<h4>القيمة الراجعة هي اللي بتفرّق بينهم</h4>
+<p>السطر <code>int p = fork();</code> بتناديه مرة وحدة، بس برجّع مرتين: مرة عند الأب ومرة عند الابن، وكل واحد بستلم رقم مختلف. من الرقم بتعرف هي مين:</p>
+<table><thead><tr><th>القيمة</th><th>مين بشوفها</th><th>معناها</th></tr></thead><tbody>
+<tr><td><code>&gt; 0</code></td><td>الأب</td><td>هاد هو رقم الابن اللي انعمل</td></tr>
+<tr><td><code>0</code></td><td>الابن</td><td>أنا النسخة الجديدة</td></tr>
+<tr><td><code>-1</code></td><td>الأب</td><td>فشل الاستنساخ وما في ابن</td></tr>
+</tbody></table>
+
+<aside class="q">
+<h4>سؤال 3 بالتجريبي: أي قيمة بتوصّل لأي طباعة؟</h4>
+<p>نص السؤال نفسه مش ظاهر بالصورة اللي بعتها، بس الكود والخيارات بكشفوا الفكرة. هاي كل الخيارات محلولة:</p>
+<table><thead><tr><th>قيمة</th><th>بنطبع</th><th>ليش</th></tr></thead><tbody>
+<tr><td><code>0</code></td><td><code>Child</code></td><td>هاي القيمة اللي بشوفها الابن</td></tr>
+<tr><td><code>-1</code></td><td><code>Error</code></td><td>هاي القيمة لما الاستنساخ يفشل</td></tr>
+<tr><td><code>2459</code></td><td><code>Parent</code></td><td>رقم موجب، يعني رقم الابن عند الأب</td></tr>
+<tr><td><code>102</code></td><td><code>Parent</code></td><td>نفس الإشي، أي رقم موجب</td></tr>
+<tr><td><code>-10</code></td><td><code>Error</code></td><td>طُعم: الشرط بمشي، بس الدالة ما بترجّع هالرقم أبداً</td></tr>
+</tbody></table>
+<p>إذا كان السؤال عن الابن فالجواب 0، وإذا كان عن الفشل فالجواب <span class="m">-1</span> وحدها. وما بزبط يكون عن الأب، لأنه في خيارين موجبين.</p>
+</aside>
+
+<h4>كود الملف الأصلي سطر سطر</h4>
+<div class="walk">
+<code>#include&lt;stdio.h&gt;</code><span>مكتبة الطباعة.</span>
+<code>#include&lt;sys/types.h&gt;</code><span>تعريفات أنواع النظام.</span>
+<code>#include&lt;unistd.h&gt;</code><span>فيها دوال الاستنساخ والنوم ومعرفة رقم الأب.</span>
+<code>int main(){</code><span>بداية البرنامج.</span>
+<code>  printf("Before fork only in Parent:  %u\n", getppid());</code><span>قبل الاستنساخ في عملية وحدة، فبنطبع مرة وحدة.</span>
+<code>  int state=fork();</code><span>هون الانقسام: من هاد السطر صار في عمليتين.</span>
+<code>  if(state&lt;0){
+    printf("Failure to create a child\n");
+  }</code><span>بس إذا فشل الاستنساخ.</span>
+<code>  else if(state==0){</code><span>من هون للابن بس.</span>
+<code>    sleep(5);</code><span>الابن بنام 5 ثواني، فالأب بسبقه.</span>
+<code>    printf("This is the child running:  %u\n", getppid());
+  }</code><span>الابن بطبع رقم أبوه.</span>
+<code>  else{</code><span>من هون للأب بس.</span>
+<code>    printf("This is the parent running: %u\n ", getppid());</code><span>الأب بطبع رقم أبوه هو، يعني الترمنال.</span>
+<code>    printf("The child id is %u\n ", state);
+  }</code><span>الأب بطبع رقم الابن، لأنه محفوظ عنده بالمتغير.</span>
+<code>  printf("After fork appears in both:  %u\n", getppid());</code><span>برّا الشروط، فالعمليتين بنفّذوه: بطلع مرتين.</span>
+<code>  return 0;
+}</code><span>نهاية البرنامج.</span>
+</div>
+
+<h4>الناتج الفعلي، ومين طبع كل سطر</h4>
+<p>شغّلت الكود زي ما هو وهاد اللي طلع. أرقام العمليات عندك رح تكون مختلفة، والباقي نفسه: 6 سطور.</p>
+<div class="walk out">
+<code>Before fork only in Parent:  19251</code><span class="who">الأب، قبل ما ينعمل الابن</span>
+<code>This is the parent running: 19251</code><span class="who">الأب</span>
+<code> The child id is 19253</code><span class="who">الأب، وهاد رقم الابن</span>
+<code> After fork appears in both:  19251</code><span class="who">الأب، وبعدها انتهى</span>
+<span class="sep">بعد 5 ثواني</span>
+<code>This is the child running:  1</code><span class="who c">الابن</span>
+<code>After fork appears in both:  1</code><span class="who c">الابن</span>
+</div>
+<h4>ثلاث أشياء بلخبطوا بهاد الناتج</h4>
+<ul>
+<li><b>الرقم 19251 مش رقم الأب.</b> الدالة <code>getppid()</code> بترجّع رقم أب العملية اللي نادتها، وأبو البرنامج هون هو الترمنال. رقم العملية نفسها بتجيبه الدالة <code>getpid()</code> اللي فيها حرف p واحد.</li>
+<li><b>الابن طبع 1 بدل رقم أبوه.</b> الأب خلّص وانتهى والابن لسا نايم، فصار الابن يتيم وتبنّاه النظام. على جهازك ممكن يطلع رقم ثاني غير 1 لنفس السبب.</li>
+<li><b>ترتيب السطور مش مضمون بالعادة.</b> بعد الاستنساخ صاروا عمليتين مستقلتين، والنظام بقرر مين ياخذ المعالج أول. اللي ثبّت الترتيب هون هو النوم 5 ثواني. وهاي بالضبط فكرة الجدولة بالمشروع الثاني.</li>
+</ul>
+</div></section>
+
+<style>
+.trees{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:18px 0 20px}
+.trees figure{margin:0;display:grid;grid-template-rows:auto auto 1fr;border-top:3px solid var(--ink);padding-top:12px}
+.trees pre{margin:0 0 6px;direction:ltr;text-align:left;font:700 16px/1.55 var(--mono);min-height:75px}
+.trees svg{width:100%;max-width:230px;height:auto;display:block;margin-inline:auto}
+.trees figcaption{font-size:15.5px;line-height:1.75}.trees figcaption b{display:block;font-size:26px;line-height:1.5}
+@media(max-width:860px){.trees{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.trees{gap:18px 14px}.trees pre{font-size:15px}}
+</style>
+<section class="part" id="count"><div class="w">
+<h3>الجزء 9: كم عملية صار عندي؟</h3>
+<p>القاعدة وحدة: كل عملية بتوصل سطر الاستنساخ بتصير ثنتين. إذا ما في شرط، اضرب في 2 مع كل سطر. وإذا في شرط، ارسم شجرة واسأل: مين من العمليات بدخل على الشرط؟</p>
+<div class="trees">
+<figure><pre>fork();</pre><svg id="ta" viewBox="0 0 200 236" role="img" aria-label="أب وابن واحد"></svg><figcaption><b>المجموع 2</b>الأب والابن.</figcaption></figure>
+<figure><pre>fork();
+fork();</pre><svg id="tb" viewBox="0 0 200 236" role="img" aria-label="أب، ابنين، وحفيد"></svg><figcaption><b>المجموع 4</b>السطر الثاني نفّذوه الأب والابن الأول، فكل واحد فيهم جاب واحد.</figcaption></figure>
+<figure><pre>p1 = fork();
+if (p1 == 0)
+    fork();</pre><svg id="tc" viewBox="0 0 200 236" role="img" aria-label="أب ثم ابن ثم حفيد"></svg><figcaption><b>المجموع 3</b>الشرط للابن بس، فالابن جاب حفيد والأب ما عمل إشي.</figcaption></figure>
+<figure><pre>p1 = fork();
+if (p1 &gt; 0)
+    fork();</pre><svg id="td" viewBox="0 0 200 236" role="img" aria-label="أب وابنين"></svg><figcaption><b>المجموع 3</b>الشرط للأب بس، فصار عنده ابنين إخوة وما في حفيد.</figcaption></figure>
+</div>
+<p>الرقم على الخط هو رقم سطر الاستنساخ اللي عمل العملية. وبدون شروط: سطر واحد 2، سطرين 4، ثلاث سطور 8.</p>
+<aside class="q">
+<h4>سؤال 6 بالتجريبي: كم عملية بتنفّذ الطباعة؟</h4>
+<p>الجواب 3، وهي الشجرة الثالثة: الأب، والابن، والحفيد اللي عمله الابن. الخيار 4 محطوط للي بشوف السطر مرتين وبنسى الشرط، والخيار 2 للي بنسى إنه الحفيد كمان بكمّل وبطبع.</p>
+<p>انتبه على صيغة السؤال: هون بسأل عن كل العمليات. لو سأل عن العمليات <b>الجديدة</b> بس، بتطرح الأب الأصلي وبصيروا 2.</p>
+</aside>
+<div class="term"><button class="cp">نسخ</button><h4>جرّبها بإيدك: عدّ كلمة Hello على الشاشة</h4>
+<p>احفظها باسم <code>count.c</code> وترجمها وشغّلها، وبعدها غيّر الشرط وشوف العدد.</p>
+<pre class="c"><span>#include &lt;stdio.h&gt;</span><span>#include &lt;unistd.h&gt;</span><span>&nbsp;</span><span>int main() {</span><span>    int p1 = fork();</span><span>&nbsp;</span><span>    if (p1 == 0) {</span><span>        fork();</span><span>    }</span><span>&nbsp;</span><span>    printf("Hello\n");</span><span>    return 0;</span><span>}</span></pre></div>
+</div></section>
+
+<style>
+.fam{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:16px 0 20px}
+.fam div{padding:16px 16px 18px}.fam b{display:block;font-size:21px;line-height:1.6}.fam p{margin:0;font-size:15.5px;line-height:1.75}
+.fam div:nth-child(1){background:var(--p1);color:var(--p1i);border-start-start-radius:12px;border-end-start-radius:12px}.fam div:nth-child(2){background:var(--p2);color:var(--p2i)}.fam div:nth-child(3){background:var(--p3);color:var(--p3i);border-start-end-radius:12px;border-end-end-radius:12px}
+@media(max-width:560px){.fam{grid-template-columns:minmax(0,1fr)}.fam div:nth-child(1){border-radius:12px 12px 0 0}.fam div:nth-child(3){border-radius:0 0 12px 12px}}
+.say{direction:ltr;text-align:left;font:400 17px/1.6 var(--mono);margin:0 0 14px;padding:12px 16px;border-radius:10px;background:var(--zone)}.z .say{background:var(--bg)}
+details{border-top:1px solid var(--line);margin-top:26px;padding-top:6px}summary{cursor:pointer;font-weight:600;padding:9px 0;min-height:44px}
+</style>
+<section class="part z" id="mycode"><div class="w">
+<h3>الجزء 10: كود المشروع، ثلاث عمليات وكل وحدة إلها شغلة</h3>
+<p>الملف طلب تعدّل الكود الأصلي وتسمّيه <code>myCode.c</code> بحيث يصير عندك عيلة من ثلاث أجيال:</p>
+<div class="fam">
+<div><b>الأب</b><p>بعرّف مصفوفة اسمها iA فيها الأرقام من 1 لحد رقمك الجامعي.</p></div>
+<div><b>الابن</b><p>بجمع الأرقام الفردية، وبطبع المجموع، وبعمل ابن جديد.</p></div>
+<div><b>الحفيد</b><p>بعدّ مضاعفات الثلاثة (3، 6، 9 ...) وبطبع العدد.</p></div>
+</div>
+<p>الجملتين لازم ينطبعوا حرفياً زي الملف:</p>
+<p class="say">The child says the sum of odd numbers is: <br>The grandchild says the number of the products of three is: </p>
+<h4>هيكل الكود: مين جوّا مين</h4>
+<p>الحفيد بطلع لأنه الاستنساخ الثاني مكتوب <b>جوّا</b> شرط الابن. هاي نفس فكرة سؤال 6 بالتجريبي:</p>
+<div class="walk">
+<code>int c = fork();</code><span>أول استنساخ: طلع الابن.</span>
+<code>if (c == 0) {</code><span>من هون للابن بس: بجمع الفردي وبطبع.</span>
+<code>    int g = fork();</code><span>الابن استنسخ حاله: طلع الحفيد.</span>
+<code>    if (g == 0) {
+    }
+}</code><span>جوّا هاد الشرط للحفيد بس: بعدّ المضاعفات وبطبع.</span>
+</div>
+<h4>الحسابات الثلاثة</h4>
+<p>هدول مقاطع للفهم، والرمز N مكان رقمك الجامعي. المجموع والعدّاد لازم يبدوا من صفر قبل اللفّة.</p>
+<div class="walk">
+<code>for (i = 0; i &lt; N; i++)
+    iA[i] = i + 1;</code><span>تعبئة المصفوفة. أول خانة رقمها صفر وبدنا نبدأ من واحد، عشان هيك زدنا واحد.</span>
+<code>for (i = 0; i &lt; N; i++)
+    if (iA[i] % 2 != 0)
+        sum += iA[i];</code><span>جمع الفردي: إذا باقي القسمة على اثنين مش صفر، ضيف <b>الرقم نفسه</b> على المجموع.</span>
+<code>for (i = 0; i &lt; N; i++)
+    if (iA[i] % 3 == 0)
+        count++;</code><span>عدّ المضاعفات: إذا بنقسم على ثلاثة بدون باقي، زيد <b>واحد</b> على العدّاد.</span>
+</div>
+<h4>تتبّع باليد على أرقام من 1 إلى 10</h4>
+<ul>
+<li>الابن بجمع: <span class="m">1 + 3 + 5 + 7 + 9 = 25</span> وهاد مجموع.</li>
+<li>الحفيد بعدّ: 3 و 6 و 9، يعني الجواب 3 وهاد عدد مش مجموع. لو جمعتهم بتطلع 18 وهاي غلطة سهلة.</li>
+<li>فحص سريع: عدد المضاعفات هو N على 3 بدون كسور، ومجموع الفردي هو عددهم مضروب بحاله. هون في 5 أرقام فردية، و <span class="m">5 × 5 = 25</span> صح.</li>
+</ul>
+<h4>السؤال اللي طلبوا تجاوبه بالفيديو</h4>
+<p>هاد سؤال فهم جاهز ومكتوب بالملف نفسه، فخليك مستعد إله:</p>
+<p class="say">What would change in the output if the grandchild were created by the parent instead of the child?</p>
+<ul>
+<li><b>الأرقام ما بتتغير.</b> المصفوفة انعملت قبل أي استنساخ، فكل عملية معها نسخة كاملة منها.</li>
+<li><b>القرابة بتتغير.</b> ما بصير حفيد، بصير ابن ثاني للأب، يعني أخو الابن الأول. ولو طبعت رقم أبوه بطلع رقم الأب الأصلي.</li>
+<li><b>الترتيب بصير مش مضمون.</b> لما الابن يطبع وبعدها يعمل الحفيد، سطر الابن دايماً أول. أما إذا الأب عمل الاثنين فبشتغلوا مع بعض وممكن ينقلبوا. جرّبت كل حالة 1500 مرة: الأولى ما انقلبت ولا مرة، والثانية انقلبت 7 مرات.</li>
+</ul>
+<details><summary>التسليم والعلامات بالمشروع الأول (احتمال تيجي بالكويز ضعيف)</summary>
+<p>آخر موعد كان 24-11-2026 على e-learning، والمطلوب ثلاث أشياء: ملف myCode.c، وصورتين (ناتج الكود الأصلي زي ما هو، وناتج كودك)، وفيديو من 4 لـ 5 دقايق برابط بفتح بدون تسجيل دخول. وجهك وصوتك لازم يكونوا بالفيديو. الرابط اللي ما بفتح بخصم 10 علامات، والفيديو الأقصر من 4 أو الأطول من 5 دقايق بخصم 10 كمان.</p>
+<table><thead><tr><th>البند</th><th>العلامة</th></tr></thead><tbody>
+<tr><td>الجهاز الوهمي باسمك ظاهر بالفيديو مع أمر اسم المستخدم وأمر معلومات النواة</td><td>5</td></tr>
+<tr><td>خمس أوامر على الأقل من الترمنال بالفيديو</td><td>5</td></tr>
+<tr><td>تشغيل الكود الأصلي زي ما هو مع صورة وشرح الناتج</td><td>5</td></tr>
+<tr><td>الأب بعرّف المصفوفة صح</td><td>10</td></tr>
+<tr><td>الابن بحسب مجموع الفردي صح وبنفس الجملة</td><td>15</td></tr>
+<tr><td>الحفيد انعمل من الابن وبعدّ المضاعفات صح وبنفس الجملة</td><td>15</td></tr>
+<tr><td>الكود بترجم وبشتغل بدون أخطاء، والتعليقات بتشرح دور كل عملية</td><td>10</td></tr>
+<tr><td>صورة الناتج الكامل الصحيح</td><td>5</td></tr>
+<tr><td>شرح الكود وسلوك الاستنساخ بالفيديو</td><td>20</td></tr>
+<tr><td>الجواب المباشر والوضوح والوقت</td><td>10</td></tr>
+<tr><td><b>المجموع</b></td><td><b>100</b></td></tr>
+</tbody></table>
+<table><thead><tr><th>وقت الفيديو</th><th>المحتوى المقترح</th></tr></thead><tbody>
+<tr><td><span class="m">0:00–0:30</span></td><td>الاسم والرقم الجامعي والجهاز</td></tr>
+<tr><td><span class="m">0:30–1:15</span></td><td>تجربة خمس أوامر على الأقل وشرحها</td></tr>
+<tr><td><span class="m">1:15–1:45</span></td><td>ترجمة الكود الأصلي وتشغيله وشرح ناتجه</td></tr>
+<tr><td><span class="m">1:45–3:00</span></td><td>شرح كودك: المصفوفة، مجموع الفردي، والحفيد</td></tr>
+<tr><td><span class="m">3:00–4:00</span></td><td>ترجمة كودك وتشغيله وشرح الناتج</td></tr>
+<tr><td><span class="m">4:00–4:30</span></td><td>شو بترجّع دالة الاستنساخ عند الأب وعند الابن، وليش ترتيب السطور ممكن يختلف</td></tr>
+<tr><td><span class="m">4:30–5:00</span></td><td>جواب سؤال الحفيد والأب</td></tr>
+</tbody></table>
+</details>
+</div></section>
+
+<section class="band o" id="two"><div class="w">
+<h2>المشروع الثاني: محاكي جدولة المعالج</h2>
+<p>برنامج بلغة C بمثّل كيف النظام بوزّع المعالج على العمليات، بخوارزميتين. إجا منه 4 أسئلة بالتجريبي.</p>
+<ol>
+<li><a href="#sim">الجزء 1: المطلوب</a></li><li><a href="#terms">الجزء 2: المصطلحات والقوانين</a></li><li><a href="#fcfs">الجزء 3: الجدولة بالوصول</a></li><li><a href="#rr">الجزء 4: الجدولة بالدور</a></li><li><a href="#vs">الجزء 5: المقارنة</a></li><li><a href="#sample">الجزء 6: مثال الملف</a></li><li><a href="#lab">الجزء 7: المختبر</a></li>
+</ol>
+</div></section>
+
+<section class="part" id="sim"><div class="w">
+<h3>الجزء 1: شو المطلوب من المحاكي</h3>
+<p>المعالج بنفّذ عملية وحدة باللحظة، والباقي بستنوا. الجدولة (CPU Scheduling) هي القرار: مين ياخذ المعالج هسا، ولقديش؟ الملف طلب تبني برنامج اسمه <code>scheduler.c</code> بحاكي هالقرار بطريقتين:</p>
+<table class="cmd"><thead><tr><th>المهمة</th><th>شو لازم البرنامج يعمل</th><th class="en">Words in the file</th></tr></thead><tbody>
+<tr><td><b>معلومات العمليات</b></td><td>المستخدم بدخّل عدد العمليات، والحد الأقصى 10. ولكل عملية: رقمها، وقت وصولها، ومدة تنفيذها.</td><td class="en">number of processes (maximum 10), Process ID, Arrival Time, Burst Time</td></tr>
+<tr><td><b>الجدولة بالوصول</b></td><td>رتّب العمليات حسب الوصول، واعرض ترتيب التنفيذ، واحسب الانتظار والوقت الكلي لكل عملية.</td><td class="en">FCFS: schedule according to arrival times, execution order, waiting time, turnaround time</td></tr>
+<tr><td><b>الجدولة بالدور</b></td><td>اسأل المستخدم عن حصة الوقت، واعرض ترتيب التنفيذ، واحسب الانتظار والوقت الكلي لكل عملية.</td><td class="en">Round Robin: ask for the time quantum, execution order, waiting time, turnaround time</td></tr>
+</tbody></table>
+<ul>
+<li>لاحظ إنه حصة الوقت (Time Quantum) انطلبت بالمهمة الثالثة بس. هاي الملاحظة لحالها بتحل سؤال 7 بالتجريبي.</li>
+<li>الترجمة والتشغيل زي ما تعلمنا: <code>gcc scheduler.c -o scheduler</code> وبعدها <code>./scheduler</code> والملف طلب تجربه على مجموعتين مختلفات من العمليات على الأقل.</li>
+<li>في تناقض صغير بالملف: النص بقول الحد الأقصى 10 عمليات، وصورة المثال بآخره مكتوب فيها <span class="m">(1-20)</span> بدل العشرة. الأضمن تعتمد النص، يعني 10.</li>
+</ul>
+</div></section>
+
+<style>
+.one{direction:ltr;margin:22px 0 26px;font:700 17px/1 var(--mono)}
+.one .bar{display:grid;grid-template-columns:1fr 9fr 4fr;gap:2px;height:58px}.one .bar i{font-style:normal;display:grid;place-items:center;border-radius:6px;font-family:"Readex Pro",Tahoma,sans-serif;font-size:16px;font-weight:600;direction:rtl}
+.hat{--h:var(--p1);background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--h) 42%,transparent) 0 2px,transparent 2px 8px),color-mix(in srgb,var(--h) 13%,var(--bg));color:var(--ink)}
+.one .tick{display:grid;grid-template-columns:1fr 9fr 4fr;margin-top:6px}.one .tick span{display:block;line-height:1.5}.one .tick small{font:400 14px/1.4 "Readex Pro",Tahoma,sans-serif;color:var(--mut);display:block}
+.one .br{display:grid;grid-template-columns:1fr 13fr}.one .br i{grid-column:2;border:2px solid var(--ink);border-bottom:0;height:12px;margin-bottom:6px;border-radius:6px 6px 0 0}.one .br b{grid-column:2;text-align:center;font:600 16px/1.7 "Readex Pro",Tahoma,sans-serif;direction:rtl}
+.law{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:16px 0 20px}
+@media(max-width:960px){.law{grid-template-columns:minmax(0,1fr)}}
+.law div{background:var(--term);color:#fff;padding:16px 18px}.law code{display:block;text-align:left;font-size:16.5px;line-height:1.5}.law span{font-size:15px;color:#e6d3df;display:block;margin-top:6px;line-height:1.7}
+</style>
+<section class="part z" id="terms"><div class="w">
+<h3>الجزء 2: المصطلحات وثلاث قوانين</h3>
+<table class="cmd"><thead><tr><th class="en">Term</th><th>معناه</th></tr></thead><tbody>
+<tr><td class="en"><code>Arrival Time</code></td><td>وقت الوصول: أي لحظة العملية صارت جاهزة وطلبت المعالج.</td></tr>
+<tr><td class="en"><code>Burst Time = Service Time</code></td><td>مدة التنفيذ: قديش بدها شغل على المعالج. الملف سمّاها بالاسم الأول، والكويز سمّاها بالاسم الثاني، ونفس الإشي.</td></tr>
+<tr><td class="en"><code>Completion Time</code></td><td>وقت الانتهاء: اللحظة اللي خلصت فيها كل شغلها.</td></tr>
+<tr><td class="en"><code>Turnaround Time</code></td><td>الوقت الكلي: من لحظة ما وصلت للحظة ما خلصت.</td></tr>
+<tr><td class="en"><code>Waiting Time</code></td><td>وقت الانتظار: قديش قضت بالطابور وهي جاهزة وما معها المعالج.</td></tr>
+<tr><td class="en"><code>Time Quantum</code></td><td>حصة الوقت: أطول مدة بتاخذها العملية بالدور الواحد.</td></tr>
+<tr><td class="en"><code>Ready Queue</code></td><td>طابور الجاهزين: عمليات ناقصها المعالج بس.</td></tr>
+<tr><td class="en"><code>Waiting Queue</code></td><td>عمليات بتستنى إشي ثاني زي إدخال أو إخراج، مش المعالج.</td></tr>
+<tr><td class="en"><code>Preemptive</code></td><td>النظام بقدر يسحب المعالج من العملية قبل ما تخلص.</td></tr>
+<tr><td class="en"><code>Non-preemptive</code></td><td>العملية بتضل على المعالج لحد ما تخلص.</td></tr>
+</tbody></table>
+<p>آخر مصطلحين مش مكتوبين بالملفين، بس بلخّصوا الفرق بين الخوارزميتين بكلمة وحدة.</p>
+<h4>صورة وحدة بتفرّق بين الانتظار والوقت الكلي</h4>
+<p>عملية وصلت عند 1، وما أخذت المعالج إلا عند 10، وخلصت عند 14:</p>
+<div class="one" role="img" aria-label="خط زمني لعملية وصلت عند 1 وبدأت عند 10 وانتهت عند 14: انتظار 9 وتنفيذ 4 والوقت الكلي 13">
+<div class="br"><b>الوقت الكلي 13</b><i></i></div>
+<div class="bar"><i></i><i class="hat">انتظار 9</i><i style="background:var(--p1);color:var(--p1i)">تنفيذ 4</i></div>
+<div class="tick"><span>0</span><span>1<small>وصلت</small></span><span style="display:flex;justify-content:space-between"><span>10<small>بدأت</small></span><span style="text-align:right">14<small>خلصت</small></span></span></div>
+</div>
+<div class="law">
+<div><code>Turnaround = Completion − Arrival</code><span>الوقت الكلي: الانتهاء ناقص الوصول. هون 14 ناقص 1.</span></div>
+<div><code>Waiting = Turnaround − Burst</code><span>الانتظار: الكلي ناقص مدة التنفيذ. هون 13 ناقص 4.</span></div>
+<div><code>Turnaround = Waiting + Burst</code><span>للفحص: الانتظار زائد التنفيذ لازم يرجّعك للكلي.</span></div>
+</div>
+<p>القوانين الثلاثة بتشتغل على الخوارزميتين. وإذا نسيت، ارسم الخط: الكلي هو الخط كله، والانتظار هو الجزء المخطط، والتنفيذ هو الملوّن.</p>
+</div></section>
+
+<style>
+.g{direction:ltr;display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 12px;align-items:center;margin:14px 0 8px;padding-right:9px;font:700 15px/1 var(--mono)}
+.g>b{font-weight:700}.g>b.ar{font:600 14px/1 "Readex Pro",Tahoma,sans-serif}
+.tr{position:relative;height:26px}.tr.cpu{height:40px}.tr.ax{height:16px;margin-top:-4px;font-weight:400;font-size:14px;color:var(--mut)}
+.tr i{position:absolute;top:0;bottom:0;border-radius:4px;display:grid;place-items:center;font-style:normal;white-space:nowrap}
+.tr u{position:absolute;text-decoration:none;transform:translateX(-50%)}
+.tr s{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14.5px;color:var(--mut);margin:0 0 4px}.lg span::before{content:"";display:inline-block;width:20px;height:13px;border-radius:3px;margin-inline-end:7px;vertical-align:-1px;background:var(--mut)}.lg .a::before{background:repeating-linear-gradient(45deg,var(--mut) 0 2px,transparent 2px 7px);outline:1px solid var(--line)}.lg .b::before{width:3px;height:17px;background:var(--ink);vertical-align:-3px}
+.num td,.num th{white-space:nowrap}.num .c{display:inline-block;white-space:normal;text-align:right}.num td{font-variant-numeric:tabular-nums}.avg td{border-bottom:0;font-weight:650}
+.num thead .en{text-align:start;direction:rtl;color:var(--mut);border:0;padding-bottom:0;font-family:var(--mono);font-size:15px}
+.num thead tr:first-child th{border-bottom:0;padding-bottom:0}.num thead tr:last-child th{border-bottom:2px solid var(--ink);padding-top:0;padding-bottom:7px}
+@media(max-width:600px){.wr td code{white-space:normal;overflow-wrap:normal;font-size:15px}.num td,.num th{padding-inline:6px}.num thead .en{font-size:13px}.num th{white-space:normal}.nx code{padding:0 5px!important}.tr i{font-size:14px}}
+.nx{display:inline-flex;gap:4px;direction:ltr}.nx code{padding:0 7px;border-radius:5px;background:var(--zone);line-height:1.7}.z .nx code{background:var(--bg)}.nx code:first-child{background:var(--ink);color:var(--bg)}
+</style>
+<section class="part" id="fcfs"><div class="w">
+<h3>الجزء 3: الجدولة بالوصول FCFS، اللي وصل أول بنفّذ أول</h3>
+<p>الاسم بشرح حاله: First-Come, First-Served، يعني زي دور الخبز. ثلاث قواعد:</p>
+<ul>
+<li>الترتيب حسب <b>وقت الوصول</b>، مش حسب اسم العملية ولا مدتها.</li>
+<li>العملية لما تمسك المعالج بتضل عليه لحد ما تخلص، يعني النوع Non-preemptive هون.</li>
+<li>ما في حصة وقت (quantum) أبداً بهاي الخوارزمية.</li>
+</ul>
+<h4>مثال محلول، وبنستخدمه بالخوارزميتين</h4>
+<p>أوقات الوصول هي نفسها اللي بسؤال 8 بالتجريبي، وأنا ضفت مدة التنفيذ عشان نقدر نحسب. جرّب تحلها على ورقة قبل ما تنزل:</p>
+<div class="scroll"><table class="num" style="max-width:460px"><thead><tr><th>العملية</th><th>الوصول</th><th>التنفيذ</th></tr><tr><th class="en">Process</th><th class="en">Arrival</th><th class="en">Burst</th></tr></thead><tbody>
+<tr><td><code>P1</code></td><td>1</td><td>4</td></tr><tr><td><code>P2</code></td><td>0</td><td>10</td></tr><tr><td><code>P3</code></td><td>2</td><td>1</td></tr></tbody></table></div>
+<p>الترتيب: P2 وصلت عند 0، بعدها P1 عند 1، وبعدها P3 عند 2 آخر وحدة.</p>
+<div class="lg"><span>على المعالج</span><span class="a">بتستنى بالطابور</span><span class="b">لحظة الوصول</span></div>
+<div class="g" id="g1"></div>
+<div class="scroll"><table class="num"><thead><tr><th>العملية</th><th>بدأت</th><th>خلصت</th><th>الوقت الكلي</th><th>الانتظار</th></tr><tr><th class="en">Process</th><th class="en">Start</th><th class="en">Completion</th><th class="en">Turnaround</th><th class="en">Waiting</th></tr></thead><tbody>
+<tr><td><code>P2</code></td><td>0</td><td>10</td><td><span class="m c">10 − 0 = 10</span></td><td><span class="m c">10 − 10 = 0</span></td></tr>
+<tr><td><code>P1</code></td><td>10</td><td>14</td><td><span class="m c">14 − 1 = 13</span></td><td><span class="m c">13 − 4 = 9</span></td></tr>
+<tr><td><code>P3</code></td><td>14</td><td>15</td><td><span class="m c">15 − 2 = 13</span></td><td><span class="m c">13 − 1 = 12</span></td></tr>
+<tr class="avg"><td>المعدل</td><td></td><td></td><td>12</td><td>7</td></tr></tbody></table></div>
+<p>شوف P3: شغلها وحدة وقت وحدة، وانتظرت 12. عملية طويلة وصلت أول بتعطّل كل اللي وراها، وهاي أكبر مشكلة بهاي الطريقة. وبهاي الخوارزمية بالذات في طريق أقصر للانتظار: وقت البداية ناقص وقت الوصول.</p>
+
+<aside class="q" id="q8">
+<h4>سؤال 8 بالتجريبي: مين بتنفّذ بعد P2 مباشرة؟</h4>
+<p>الجواب P1، لأنه الوصول كان: P2 عند 0، ثم P1 عند 1، ثم P3 عند 2. المصيدة إنه الأسماء مش مرتبة زي الوصول، فاللي بمشي على الأسماء بختار P3 لأنها بعد P2 بالعدّ. اكتب أوقات الوصول من الأصغر للأكبر، وبعدها جاوب.</p>
+</aside>
+
+<h4>الكود سطر سطر</h4>
+<p>هاد هو قلب الخوارزمية، والسطرين تبعون سؤال 5 موجودين فيه. العمليات هون مرتبة مسبقاً حسب الوصول:</p>
+<div class="walk">
+<code>current_time = 0;</code><span>الساعة بتبدأ من صفر.</span>
+<code>for (i = 0; i &lt; n; i++) {</code><span>لفّة على العمليات بالترتيب.</span>
+<code>    if (current_time &lt; arrival[i])
+        current_time = arrival[i];</code><span>إذا المعالج فاضي والعملية لسا ما وصلت، بننط بالساعة لوقت وصولها.</span>
+<code>    waiting[i] = current_time - arrival[i];</code><span>الانتظار: الوقت هسا ناقص وقت الوصول.</span>
+<code>    current_time += service[i];</code><span>نفّذناها، فالساعة بتزيد بمدة التنفيذ.</span>
+<code>    turnaround[i] = waiting[i] + service[i];
+}</code><span>الوقت الكلي: الانتظار زائد التنفيذ.</span>
+</div>
+
+<aside class="q" id="q5">
+<h4>سؤال 5 بالتجريبي: عوّض الأرقام بالكود</h4>
+<p>المعطيات: <code>current_time = 10</code> و <code>arrival[i] = 4</code> و <code>service[i] = 6</code> والمطلوب وقت الانتظار.</p>
+<table class="cmd"><thead><tr><th>السطر</th><th>التعويض</th><th>شو طلع</th></tr></thead><tbody>
+<tr class="ok"><td><code>waiting[i] = current_time - arrival[i]</code></td><td><span class="m">10 − 4 = 6</span></td><td>الانتظار، وهو الجواب</td></tr>
+<tr><td><code>current_time += service[i]</code></td><td><span class="m">10 + 6 = 16</span></td><td>الساعة بعد التنفيذ</td></tr>
+</tbody></table>
+<p>السؤال بده السطر الأول بس. مدة التنفيذ ما إلها دخل بانتظار نفس العملية، هي بتأخّر اللي بعدها. والخيارين 10 و 4 أرقام مأخوذة من السؤال نفسه عشان تختارهم إذا استعجلت. ولو سأل عن الوقت الكلي لنفس العملية، بكون <span class="m">6 + 6 = 12</span> وحدة وقت.</p>
+</aside>
+
+<aside class="q" id="q7">
+<h4>سؤال 7 بالتجريبي: صح ولا خطأ؟</h4>
+<p>الجملة بتقول إنه بخوارزمية FCFS مع quantum مقداره <span class="m">1 ms</span>، كل عملية بتستخدم حصتها وبترجع على الطابور تستنى دور ثاني.</p>
+<p>الجواب خطأ (False). هاد وصف خوارزمية RR بالضبط، بس محطوط عليه اسم FCFS بالغلط. الجدولة بالوصول ما إلها حصة وقت، والعملية فيها ما بترجع على الطابور لأنها بتخلص من أول مرة.</p>
+</aside>
+</div></section>
+
+<style>
+.cut{direction:ltr;display:grid;grid-template-columns:30fr 30fr 30fr 10fr;gap:2px;margin:12px 0 14px;text-align:center}
+.cut div{background:var(--p1);color:var(--p1i);border-radius:5px;padding:10px 2px;font:700 19px/1.3 var(--mono)}.cut span{font-size:14.5px;line-height:1.6;direction:rtl}
+</style>
+<section class="part z" id="rr"><div class="w">
+<h3>الجزء 4: الجدولة بالدور RR، كل عملية إلها حصة وقت</h3>
+<p>فكرة Round Robin هي العدل: كل عملية بتاخذ المعالج حصة وقت محددة (Time Quantum)، وبعدها الدور للي وراها. النظام هون بسحب المعالج حتى لو العملية ما خلصت، يعني النوع Preemptive هون. وبعد كل دور في ثلاث حالات:</p>
+<ul>
+<li><b>ضل إلها شغل:</b> بترجع <b>لآخر</b> طابور الجاهزين (Ready Queue) مع الوقت المتبقي.</li>
+<li><b>خلصت:</b> بتطلع فوراً. وإذا خلصت قبل ما تنتهي حصتها، المعالج بروح للي بعدها وما بستنى باقي الحصة.</li>
+<li><b>ما في غيرها بالطابور:</b> بترجع وبتاخذ الدور اللي بعده مباشرة.</li>
+</ul>
+<h4>نفس المثال بحصة وقت مقدارها 3</h4>
+<p>العمليات: P1 وصلت 1 ومدتها 4، و P2 وصلت 0 ومدتها 10، و P3 وصلت 2 ومدتها 1 بس.</p>
+<div class="lg"><span>على المعالج</span><span class="a">بتستنى بالطابور</span><span class="b">لحظة الوصول</span></div>
+<div class="g" id="g2"></div>
+<h4>كيف تحلها على الورقة: جدول الطابور</h4>
+<p>المربع المميّز على اليسار هو اللي عليه الدور الجاي:</p>
+<div class="scroll"><table class="num"><thead><tr><th>الدور</th><th>الوقت</th><th>على المعالج</th><th>ضل إلها</th><th>الطابور بعد الدور</th></tr></thead><tbody id="s2">
+<tr><td>1</td><td><span class="m">0 – 3</span></td><td><code>P2</code></td><td>7</td><td><span class="nx"><code>P1</code><code>P3</code><code>P2</code></span></td></tr>
+<tr><td>2</td><td><span class="m">3 – 6</span></td><td><code>P1</code></td><td>1</td><td><span class="nx"><code>P3</code><code>P2</code><code>P1</code></span></td></tr>
+<tr><td>3</td><td><span class="m">6 – 7</span></td><td><code>P3</code></td><td>0</td><td><span class="nx"><code>P2</code><code>P1</code></span></td></tr>
+<tr><td>4</td><td><span class="m">7 – 10</span></td><td><code>P2</code></td><td>4</td><td><span class="nx"><code>P1</code><code>P2</code></span></td></tr>
+<tr><td>5</td><td><span class="m">10 – 11</span></td><td><code>P1</code></td><td>0</td><td><span class="nx"><code>P2</code></span></td></tr>
+<tr><td>6</td><td><span class="m">11 – 14</span></td><td><code>P2</code></td><td>1</td><td><span class="nx"><code>P2</code></span></td></tr>
+<tr><td>7</td><td><span class="m">14 – 15</span></td><td><code>P2</code></td><td>0</td><td>فاضي</td></tr>
+</tbody></table></div>
+<ul>
+<li>بالدور الأول: P1 و P3 وصلوا والمعالج مشغول، فدخلوا الطابور قبل ما ترجع P2 على آخره.</li>
+<li>بالدور الثالث: P3 احتاجت 1 من حصتها وطلعت، والمعالج انتقل عند 7 وما استنى لحد 9 على الفاضي.</li>
+<li>بالدورين الأخيرين: P2 لحالها بالطابور، فرجعت أخذت الدور مرة ورا مرة.</li>
+</ul>
+<div class="scroll"><table class="num"><thead><tr><th>العملية</th><th>خلصت</th><th>الوقت الكلي</th><th>الانتظار</th></tr><tr><th class="en">Process</th><th class="en">Completion</th><th class="en">Turnaround</th><th class="en">Waiting</th></tr></thead><tbody>
+<tr><td><code>P2</code></td><td>15</td><td><span class="m c">15 − 0 = 15</span></td><td><span class="m c">15 − 10 = 5</span></td></tr>
+<tr><td><code>P1</code></td><td>11</td><td><span class="m c">11 − 1 = 10</span></td><td><span class="m c">10 − 4 = 6</span></td></tr>
+<tr><td><code>P3</code></td><td>7</td><td><span class="m c">7 − 2 = 5</span></td><td><span class="m c">5 − 1 = 4</span></td></tr>
+<tr class="avg"><td>المعدل</td><td></td><td>10</td><td>5</td></tr></tbody></table></div>
+<p>الانتظار هون متقطّع، يعني P1 استنت مرتين: 2 وبعدها 4. فأسهل طريقة تحسبه: الوقت الكلي ناقص مدة التنفيذ. طريقة «البداية ناقص الوصول» ما بتزبط هون.</p>
+
+<h4>كود الدور الواحد</h4>
+<div class="walk">
+<code>if (remaining[i] &gt; quantum) {</code><span>إذا الشغل المتبقي أكبر من الحصة:</span>
+<code>    current_time += quantum;</code><span>الساعة بتزيد حصة كاملة.</span>
+<code>    remaining[i] -= quantum;
+}</code><span>المتبقي بنقص حصة، والعملية بترجع لآخر الطابور.</span>
+<code>else {</code><span>إذا المتبقي قد الحصة أو أقل، هاد آخر دور إلها:</span>
+<code>    current_time += remaining[i];</code><span>الساعة بتزيد بالمتبقي بس، مش بالحصة كلها.</span>
+<code>    remaining[i] = 0;</code><span>خلصت العملية.</span>
+<code>    turnaround[i] = current_time - arrival[i];</code><span>الوقت الكلي: الانتهاء ناقص الوصول.</span>
+<code>    waiting[i] = turnaround[i] - service[i];
+}</code><span>الانتظار: الكلي ناقص مدة التنفيذ.</span>
+</div>
+
+<aside class="q" id="q9">
+<h4>سؤال 9 بالتجريبي: مدتها 100 والحصة 30، شو بصير بعد أول دور؟</h4>
+<div class="cut"><div>30</div><div>30</div><div>30</div><div>10</div><span>ضل 70</span><span>ضل 40</span><span>ضل 10</span><span>خلصت</span></div>
+<p>الجواب الأول: العملية بترجع لآخر الـ ready queue وضايل إلها <span class="m">70 ms</span> من شغلها. ولو كمّلنا، بتحتاج 4 أدوار (100 على 30 وبتقرّب لفوق)، والدور الأخير 10 بس. ليش الباقي غلط؟</p>
+<ul>
+<li>الخيار «بتكمّل لحد ما تخلص» هو وصف FCFS مش وصف هاي الخوارزمية.</li>
+<li>الخيار «خلصت لأنها استهلكت الحصة» بخلط بين انتهاء <b>الدور</b> وانتهاء <b>العملية</b>.</li>
+<li>الخيار «بتروح على waiting queue لوصولها الجاي» فيه غلطتين: هداك الطابور للي بستنوا إدخال أو إخراج، والعملية بتوصل مرة وحدة بس.</li>
+</ul>
+</aside>
+
+<h4>حجم الحصة بغيّر كل إشي</h4>
+<ul>
+<li><b>كبيرة كثير:</b> كل عملية بتخلص من أول دور، فبتصير نفس الجدولة بالوصول تماماً.</li>
+<li><b>صغيرة كثير:</b> تبديل كثير بين العمليات (Context Switch)، والتبديل نفسه بضيّع وقت.</li>
+<li><b>إذا وصلت عملية بنفس لحظة انتهاء دور عملية ثانية:</b> المتعارف عليه إنه الواصلة الجديدة بتدخل الطابور أول، وبعدها اللي رجعت. المختبر تحت ماشي على هيك، وإذا دكتورك علّمكم غيرها امشي على طريقته.</li>
+</ul>
+</div></section>
+
+<section class="part" id="vs"><div class="w">
+<h3>الجزء 5: المقارنة بين الخوارزميتين</h3>
+<p>المقارنة مطلوبة بالاسم بآخر دقيقة من فيديو المشروع، فهي من الأشياء اللي الدكاترة مهتمين فيها.</p>
+<table><thead><tr><th>وجه المقارنة</th><th><code>FCFS</code></th><th><code>RR</code></th></tr></thead><tbody>
+<tr><td>مين بياخذ المعالج؟</td><td>اللي وصل أول</td><td>اللي عليه الدور بالطابور</td></tr>
+<tr><td>في حصة وقت؟</td><td>لا</td><td>نعم، والمستخدم بدخّلها</td></tr>
+<tr><td>النظام بقدر يقاطع العملية؟</td><td>لا، بتضل لحد ما تخلص</td><td>نعم، لما تخلص حصتها</td></tr>
+<tr><td>العملية الطويلة</td><td>بتعطّل كل اللي وراها</td><td>بتاخذ حصة وبترجع للآخر</td></tr>
+<tr><td>العملية القصيرة</td><td>ممكن تستنى كثير</td><td>بوصلها الدور أسرع</td></tr>
+<tr><td>التبديل بين العمليات</td><td>أقل إشي</td><td>أكثر، وبزيد كل ما صغرت الحصة</td></tr>
+<tr><td>معدل الانتظار بمثالنا</td><td>7</td><td>5</td></tr>
+<tr><td>معدل الوقت الكلي بمثالنا</td><td>12</td><td>10</td></tr>
+<tr><td>انتظار العملية القصيرة بمثالنا</td><td>12</td><td>4</td></tr>
+</tbody></table>
+<p>بس انتبه من جملة «الجدولة بالدور دايماً أحسن»، لأنها غلط. مثال: ثلاث عمليات وصلوا مع بعض، كل وحدة مدتها 3، والحصة 1. معدل الانتظار بطلع 5 بالجدولة بالدور، و 3 بس بالجدولة بالوصول.</p>
+</div></section>
+
+<section class="part z" id="sample"><div class="w">
+<h3>الجزء 6: مثال الدكاترة بالملف، رقم رقم</h3>
+<p>آخر صفحة بالملف فيها صورة لشكل الناتج المتوقع: عمليتين وحصة وقت 2، والنتائج المعروضة للجدولة بالوصول:</p>
+<div class="term"><pre><span>P1(0-2) P2(2-5)</span><span>&nbsp;</span><span>Process Arrival Burst  Waiting Turnaround</span><span>P1      0       2      0       2</span><span>P2      1       3      1       4</span></pre></div>
+<ul>
+<li>السطر الأول هو ترتيب التنفيذ: اسم العملية، وبين القوسين وقت البداية ووقت النهاية.</li>
+<li>العملية P1 وصلت 0 وبدأت 0، فانتظارها 0. وخلصت عند 2، فالوقت الكلي 2.</li>
+<li>العملية P2 وصلت 1 وبدأت 2، فانتظارها 1. وخلصت عند 5، فالوقت الكلي <span class="m">5 − 1 = 4</span> وحدات.</li>
+</ul>
+<p>الصورة ما بتبيّن نتيجة الجدولة بالدور. لو كمّلناها بنفس الأرقام بطلع الترتيب <code>P1(0-2) P2(2-4) P2(4-5)</code> وأرقام الانتظار والوقت الكلي بتطلع نفسها، لأنه P1 خلصت من أول دور، و P2 ضلت لحالها.</p>
+<details><summary>التسليم والعلامات بالمشروع الثاني (احتمال تيجي بالكويز ضعيف)</summary>
+<p>آخر موعد كان الثلاثاء 22-12-2026 على e-learning، والمطلوب: ملف scheduler.c، وصورتين لحالتين مختلفات من التجربة، وفيديو من 4 لـ 5 دقايق برابط بفتح بدون تسجيل دخول، بوجهك وصوتك. الفيديو الأقصر من 4 أو الأطول من 5 دقايق بخصم 10 علامات.</p>
+<table><thead><tr><th>البند</th><th>العلامة</th></tr></thead><tbody>
+<tr><td>البرنامج بقبل عدد العمليات وبخزّن أوقات الوصول والتنفيذ صح</td><td>10</td></tr>
+<tr><td>الجدولة بالوصول مطبّقة صح</td><td>15</td></tr>
+<tr><td>الجدولة بالدور مطبّقة صح مع حصة الوقت</td><td>20</td></tr>
+<tr><td>الانتظار والوقت الكلي محسوبين صح للخوارزميتين</td><td>15</td></tr>
+<tr><td>الكود بترجم وبشتغل بدون أخطاء، والتعليقات بتشرح الأجزاء الرئيسية</td><td>20</td></tr>
+<tr><td>الصور بتبيّن التشغيل والناتج الصحيح لحالتين</td><td>10</td></tr>
+<tr><td>الفيديو: شرح الكود والخوارزميتين</td><td>10</td></tr>
+<tr><td><b>المجموع</b></td><td><b>100</b></td></tr>
+</tbody></table>
+<table><thead><tr><th>وقت الفيديو</th><th>المحتوى المقترح</th></tr></thead><tbody>
+<tr><td><span class="m">0:00–0:30</span></td><td>التعريف بنفسك وببيئة لينكس</td></tr>
+<tr><td><span class="m">0:30–1:15</span></td><td>الكود ومعلومات العمليات</td></tr>
+<tr><td><span class="m">1:15–2:00</span></td><td>كيف الجدولة بالوصول شغّالة ببرنامجك</td></tr>
+<tr><td><span class="m">2:00–3:00</span></td><td>كيف الجدولة بالدور شغّالة ودور حصة الوقت</td></tr>
+<tr><td><span class="m">3:00–4:00</span></td><td>الترجمة والتشغيل وعرض الناتج</td></tr>
+<tr><td><span class="m">4:00–5:00</span></td><td>الفرق بين الانتظار والوقت الكلي، ومقارنة الخوارزميتين</td></tr>
+</tbody></table>
+</details>
+</div></section>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;margin:14px 0 6px}
+.ctl table{width:auto;margin:0}.ctl td{padding:4px 8px;border:0;vertical-align:middle}.ctl th{padding:2px 8px}
+.ctl input{width:84px;height:46px;border:2px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:700 18px var(--mono);text-align:center;direction:ltr}
+.ctl input:focus{border-color:var(--acc);outline:0}.ctl input[aria-invalid=true]{border-color:#dc3c3d}
+.ctl .x{width:46px;height:46px;padding:0;border:0;background:transparent;color:var(--mut);font-size:15px;cursor:pointer;text-decoration:underline;font-family:inherit}
+.ctl label{display:grid;gap:4px;font-size:15px;font-weight:600}.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 0}
+</style>
+<section class="part" id="lab"><div class="w">
+<h3>الجزء 7: المختبر، غيّر الأرقام وافحص حلك</h3>
+<p>حط أي أرقام، حل على ورقة بالطريقتين، وبعدها قارن مع اللي تحت. القيم الموجودة هسا هي أرقام مثال الشرح. وإذا عمليتين وصلوا بنفس الوقت، المختبر بمشي على ترتيب الأسماء.</p>
+<div class="ctl"><table><thead><tr><th>العملية</th><th>الوصول</th><th>التنفيذ</th><th></th></tr></thead><tbody id="in"></tbody></table>
+<label for="quant">حصة الوقت<input id="quant" type="number" inputmode="numeric" min="1" max="99"></label></div>
+<div class="row"><button class="btn" id="add">زيد عملية</button><button class="btn" id="ex1">مثال الشرح</button><button class="btn" id="ex2">مثال الملف</button></div>
+<h4>الجدولة بالوصول</h4>
+<div class="lg"><span>على المعالج</span><span class="a">بتستنى بالطابور</span><span class="b">لحظة الوصول</span></div>
+<div class="g" id="g3"></div><div class="scroll" id="r3"></div>
+<h4>الجدولة بالدور</h4>
+<div class="g" id="g4"></div><div class="scroll" id="r4"></div>
+<h4>جدول الطابور للجدولة بالدور</h4>
+<div class="scroll" id="s4"></div>
+</div></section>
+
+<style>
+.trk{list-style:none;padding:0;max-width:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 44px;margin:14px 0 10px}
+.trk li{border-top:2px solid var(--ink);padding:14px 0 12px;margin:0}.trk h4{margin:0 0 6px}.trk p{margin:0 0 8px;font-size:16px}
+.pri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:16px 0 0}
+.pri>div{padding:18px 18px 12px}.pri h4{margin:0 0 8px}.pri ul{padding-inline-start:18px;font-size:16px;margin:0 0 8px}
+.pri>div:nth-child(1){background:#e95420;color:#1f0d18}.pri>div:nth-child(2){background:var(--term);color:#fff}.pri>div:nth-child(3){background:var(--bg)}
+@media(max-width:820px){.pri{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="third"><div class="w">
+<h2>نمط الأسئلة: كيف الدكاترة بفكروا</h2>
+<p>تحليل للأسئلة التسعة: كيف بنوا الخيارات الغلط، وعلى شو تركّز بكرة.</p>
+<ol><li><a href="#pattern">تحليل نمط الأسئلة</a></li><li><a href="#quick">أجوبة التجريبي على السريع</a></li><li><a href="#focus">على شو تركّز بكرة</a></li></ol>
+<p style="margin:26px 0 0"><button class="btn lit" id="allb">اعرض كل الأجزاء بصفحة وحدة</button></p>
+</div></section>
+
+<section class="band" id="pattern"><div class="w">
+<h2>كيف الدكاترة بكتبوا السؤال</h2>
+<p style="margin-bottom:0">هاد تحليلي للأسئلة التسعة، مش معلومة رسمية منهم: 7 اختيار من متعدد و 2 صح أو خطأ. ولا واحد طلب تكتب كود أو تعريف: كلهم اختيار الأمر الصح، أو تتبّع كود، أو فهم شو بصير. أول صورة مبيّن فيها باقي <span class="m">9:50</span> يعني غالباً الوقت 10 دقايق، حوالي دقيقة للسؤال.</p>
+</div></section>
+
+<section class="part" id="tricks"><div class="w">
+<h3>ست حيل بتتكرر بالخيارات</h3>
+<ul class="trk">
+<li><h4>الأمر الصح محطوط بين إخوته</h4><p>بسؤال 1 و 4 الخيارات كانت: نفس الأمر بدون خيار، ونفس الأمر بخيار غلط، وأمر قريب بالمعنى، وكلمة إنجليزية منطقية بس مش أمر أصلاً زي delete و search بالضبط.</p><p><b>كيف تتعامل:</b> طابق كلمات السؤال مع الخيار. أي ذكر للمجلدات الفرعية أو كل المحتويات معناه الخيار <code>-r</code> بالجواب.</p></li>
+<li><h4>جملة شكلها صح وفيها غلطة وحدة</h4><p>بسؤال 2 كان ناقص إشي (الخيار <code>-o</code> من الأمر)، وبسؤال 7 كان مزروع إشي زيادة (حصة وقت بخوارزمية ما إلها حصة).</p><p><b>كيف تتعامل:</b> لا تحكم على الجملة ككل. افحصها كلمة كلمة: شو ناقص؟ شو مش مكانه؟</p></li>
+<li><h4>أرقام السؤال نفسها صارت خيارات</h4><p>بسؤال 5 الخيارين 10 و 4 موجودين بالمعطيات.</p><p><b>كيف تتعامل:</b> عوّض بالسطر المطلوب بس واطلع برقمك، وبعدها اقرأ الخيارات.</p></li>
+<li><h4>شرط صغير بغيّر العدد</h4><p>بسؤال 6 الشرط خلّى الجواب 3 بدل 4، وبسؤال 3 إشارة الرقم هي اللي بتحدد مين بطبع.</p><p><b>كيف تتعامل:</b> ارسم الشجرة، واكتب جنب كل عملية قيمة المتغير عندها.</p></li>
+<li><h4>الأسماء مش مرتبة زي الوصول</h4><p>بسؤال 8 وصلت P2 قبل P1 بالزمن.</p><p><b>كيف تتعامل:</b> أول خطوة دايماً: رتّب العمليات حسب وقت الوصول، وانسى أرقام الأسماء.</p></li>
+<li><h4>مصطلحين من نفس العيلة</h4><p>بسؤال 9 كان الفرق بين ready queue و waiting queue، وبين انتهاء الدور وانتهاء العملية.</p><p><b>كيف تتعامل:</b> احفظ المصطلحات أزواج، كل واحد مع عكسه والفرق بينهم بجملة.</p></li>
+</ul>
+<h4 id="quick">أجوبة التجريبي على السريع</h4>
+<table class="wr"><thead><tr><th>السؤال</th><th>الفكرة</th><th>الجواب</th></tr></thead><tbody>
+<tr><td>1</td><td>حذف مجلد بكل محتوياته</td><td><code>rm -r Test</code></td></tr>
+<tr><td>2</td><td>ترجمة بدون تحديد اسم الناتج</td><td>خطأ</td></tr>
+<tr><td>3</td><td>القيمة الراجعة من الاستنساخ</td><td>صفر عند الابن، وسالب واحد عند الفشل</td></tr>
+<tr><td>4</td><td>بحث بمجلد وفروعه</td><td><code>grep -r "error" logs</code></td></tr>
+<tr><td>5</td><td>تعويض بكود وقت الانتظار</td><td>6</td></tr>
+<tr><td>6</td><td>عدد العمليات مع شرط</td><td>3</td></tr>
+<tr><td>7</td><td>حصة وقت بالجدولة بالوصول</td><td>خطأ</td></tr>
+<tr><td>8</td><td>ترتيب التنفيذ حسب الوصول</td><td><code>P1</code></td></tr>
+<tr><td>9</td><td>بعد أول دور بالجدولة بالدور</td><td>آخر طابور الجاهزين، وضل 70</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="part z" id="focus"><div class="w">
+<h3>على شو تركّز بكرة</h3>
+<p>الترتيب هاد تقديري من نمط الأسئلة ومن الأشياء اللي الملفين كرروها، مش ضمان.</p>
+<div class="pri">
+<div><h4>أولوية أولى: إجت بالتجريبي</h4><ul>
+<li>الخيارات <code>-r</code> و <code>-f</code> مع أوامر الحذف والنسخ والبحث.</li>
+<li>اسم الملف الناتج من gcc مع الخيار <code>-o</code> وبدونه.</li>
+<li>القيم الثلاثة الراجعة من fork وعدد العمليات مع الشرط.</li>
+<li>تعويض الأرقام بكود الانتظار، والترتيب حسب الوصول.</li>
+<li>دور واحد بالجدولة بالدور: كم ضل، ووين بترجع العملية.</li>
+</ul></div>
+<div><h4>أولوية ثانية: من نفس العيلة</h4><ul>
+<li>الفرق بين <code>Ctrl+C</code> و <code>Ctrl+Z</code> و <code>Ctrl+D</code> بجملة.</li>
+<li>حساب أرقام chmod لكل خانة.</li>
+<li>أزواج الأوامر المتشابهة بآخر الجزء 3.</li>
+<li>الوقت الكلي ومعدل الانتظار، مش بس انتظار عملية وحدة.</li>
+<li>مين بطبع كل سطر بالكود الأصلي، وكم مرة.</li>
+<li>سؤال الفيديو: لو الأب هو اللي عمل الحفيد.</li>
+<li>تأثير حجم حصة الوقت.</li>
+</ul></div>
+<div><h4>أولوية ثالثة: مرّ عليها مرور</h4><ul>
+<li>أوامر المعلومات زي cal و uptime و date وغيرها.</li>
+<li>خطوات تنزيل الجهاز الوهمي.</li>
+<li>مواعيد التسليم وتوزيع العلامات.</li>
+</ul></div>
+</div>
+</div></section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i), all=(s,e=document)=>[...e.querySelectorAll(s)];
+
+/* light syntax colouring for the C code */
+const rx=/("(?:[^"\\]|\\.)*")|\b(int|if|else|for|return)\b|\b(printf|fork|getppid|sleep|main)\b|(#include|\b\d+\b)/g;
+for(const c of all('.walk>code, pre.c>span')){
+  const plain=c.closest('.out'), rows=c.textContent.split('\n'); c.textContent='';
+  for(const t of rows){ const l=document.createElement('i'), k=t.search(/\S|$/)+2; l.className='l'; l.style.cssText=`padding-left:${k}ch;text-indent:-${k}ch`; let p=0;
+    if(!plain) for(const m of t.matchAll(rx)){ l.append(t.slice(p,m.index)); const s=document.createElement('b'); s.className='t'+(m[1]?2:m[2]?1:m[3]?3:4); s.textContent=m[0]; l.append(s); p=m.index+m[0].length; }
+    l.append(t.slice(p)); c.append(l); }
+}
+
+/* copy buttons */
+for(const b of all('.cp')) b.onclick=async()=>{
+  const pre=b.parentNode.querySelector('pre'), t=[...pre.children].map(s=>s.textContent.replace(/\u00a0/g,'')).join('\n');
+  try{ await navigator.clipboard.writeText(t); b.textContent='انتسخ'; }
+  catch{ const r=document.createRange(); r.selectNodeContents(pre); const s=getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent='حدّدته، انسخه'; }
+  setTimeout(()=>b.textContent='نسخ',1800);
+};
+
+/* cover the descriptions, tap a row to peek */
+$('cover').onclick=e=>{ const on=e.target.getAttribute('aria-pressed')!=='true'; e.target.setAttribute('aria-pressed',on); e.target.textContent=on?'مغطّى: اضغط على أي سطر يكشفلك شرحه':'غطّي الشرح واختبر حالك'; for(const t of all('.k')){ t.classList.toggle('cov',on); for(const r of all('tbody tr',t)){ r.classList.remove('show'); on?r.tabIndex=0:r.removeAttribute('tabindex'); } } };
+for(const r of all('.k tbody tr')){ const f=()=>r.closest('.cov')&&r.classList.toggle('show'); r.onclick=f; r.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); f(); } }; }
+
+/* chmod digits */
+const oct=()=>{ let d='',s=''; for(const g of all('#oct>div')){ let n=0; all('button',g).forEach((b,i)=>{ const on=b.getAttribute('aria-pressed')==='true'; n+=on?[4,2,1][i]:0; s+=on?'rwx'[i]:'-'; }); g.querySelector('output').textContent=n; d+=n; } $('octcmd').textContent='chmod '+d+' file'; $('octstr').textContent=s; };
+for(const b of all('#oct button')) b.onclick=()=>{ b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true'); oct(); };
+
+/* process trees: [x,y,label,generation], edges [from,to,fork line] */
+const tree=(id,n,ed)=>{ $(id).innerHTML=ed.map(([a,b,k])=>{ const [x,y]=n[a],[u,v]=n[b]; return `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="var(--mut)" stroke-width="2"/><circle cx="${(x+u)/2}" cy="${(y+v)/2}" r="10" fill="var(--bg)"/><text x="${(x+u)/2}" y="${(y+v)/2+5}" text-anchor="middle" font-size="14" fill="var(--mut)" font-family="Ubuntu Mono,monospace" font-weight="700">${k}</text>`; }).join('')+n.map(([x,y,t,g])=>`<circle cx="${x}" cy="${y}" r="25" fill="var(--p${g})"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="600" fill="var(--p${g}i)">${t}</text>`).join(''); };
+tree('ta',[[100,28,'أب',1],[100,118,'ابن',2]],[[0,1,1]]);
+tree('tb',[[100,28,'أب',1],[155,118,'ابن 1',2],[45,118,'ابن 2',2],[155,208,'حفيد',3]],[[0,1,1],[0,2,2],[1,3,2]]);
+tree('tc',[[100,28,'أب',1],[100,118,'ابن',2],[100,208,'حفيد',3]],[[0,1,1],[1,2,2]]);
+tree('td',[[100,28,'أب',1],[155,118,'ابن 1',2],[45,118,'ابن 2',2]],[[0,1,1],[0,2,2]]);
+
+/* ---- scheduling: ps = [[arrival, burst], ...] in name order P1..Pn ---- */
+function fcfs(ps){
+  const o=ps.map((_,i)=>i).sort((a,b)=>ps[a][0]-ps[b][0]||a-b), sl=[], end=[]; let t=0;
+  for(const i of o){ t=Math.max(t,ps[i][0]); sl.push([i,t,t+ps[i][1]]); t+=ps[i][1]; end[i]=t; }
+  return {sl,end};
+}
+function rr(ps,q){
+  const o=ps.map((_,i)=>i).sort((a,b)=>ps[a][0]-ps[b][0]||a-b), left=ps.map(p=>p[1]), sl=[], end=[], log=[], Q=[]; let t=0,k=0;
+  const admit=()=>{ while(k<o.length&&ps[o[k]][0]<=t) Q.push(o[k++]); };
+  admit();
+  while(Q.length||k<o.length){
+    if(!Q.length){ t=ps[o[k]][0]; admit(); }
+    const i=Q.shift(), d=Math.min(q,left[i]), s=t; t+=d; left[i]-=d; sl.push([i,s,t]);
+    admit(); left[i]?Q.push(i):end[i]=t; log.push([i,s,t,left[i],[...Q]]);
+  }
+  return {sl,end,log};
+}
+
+const col=i=>i<3?['--p'+(i+1),'--p'+(i+1)+'i']:['--mut','--bg'], P=i=>'P'+(i+1);
+function draw(el,ps,sl){
+  el.innerHTML='<b class="ar">المعالج</b><div class="tr"></div>';
+  const T=Math.max(...sl.map(s=>s[2])), pc=x=>x/T*100, w=el.lastChild.clientWidth/T;
+  const seg=(i,s,e,run,txt)=>`<i title="${P(i)} ${run?'على المعالج':'بتستنى'} من ${s} إلى ${e}" class="${run?'':'hat'}" style="left:calc(${pc(s)}% + 1px);width:calc(${pc(e-s)}% - 2px);${run?`background:var(${col(i)[0]});color:var(${col(i)[1]})`:`--h:var(${col(i)[0]})`}">${(e-s)*w>String(txt).length*7.4+3?txt:''}</i>`;
+  let last=-99; const tk=[...new Set([0,...sl.flatMap(s=>[s[1],s[2]])])].sort((a,b)=>a-b).filter(x=>{ const ok=x===T||((x*w-last)>=17&&(T-x)*w>=17); if(ok) last=x*w; return ok; });
+  el.innerHTML=`<b class="ar">المعالج</b><div class="tr cpu">${sl.map(([i,s,e])=>seg(i,s,e,1,P(i))).join('')}</div><b></b><div class="tr ax">${tk.map(x=>`<u style="left:${pc(x)}%">${x}</u>`).join('')}</div>`+
+  ps.map(([a],i)=>{ let c=a,h=''; for(const [j,s,e] of sl) if(j===i){ if(s>c) h+=seg(i,c,s,0,s-c); h+=seg(i,s,e,1,e-s); c=e; } return `<b>${P(i)}</b><div class="tr">${h}<s title="${P(i)} وصلت عند ${a}" style="left:${pc(a)}%"></s></div>`; }).join('');
+  el.setAttribute('role','img'); el.setAttribute('aria-label','ترتيب التنفيذ: '+sl.map(([i,s,e])=>`${P(i)} من ${s} إلى ${e}`).join('، '));
+}
+const f1=x=>Number.isInteger(x)?x:x.toFixed(2);
+function res(el,ps,end){
+  const tat=end.map((e,i)=>e-ps[i][0]), wt=tat.map((x,i)=>x-ps[i][1]), av=a=>f1(a.reduce((x,y)=>x+y,0)/a.length);
+  el.innerHTML=`<table class="num"><thead><tr><th>العملية</th><th>خلصت</th><th>الوقت الكلي</th><th>الانتظار</th></tr></thead><tbody>${ps.map((_,i)=>`<tr><td><code>${P(i)}</code></td><td>${end[i]}</td><td>${tat[i]}</td><td>${wt[i]}</td></tr>`).join('')}<tr class="avg"><td>المعدل</td><td></td><td>${av(tat)}</td><td>${av(wt)}</td></tr></tbody></table>`;
+}
+
+/* worked example on the page */
+const EX=[[1,4],[0,10],[2,1]], stat=()=>{ draw($('g1'),EX,fcfs(EX).sl); draw($('g2'),EX,rr(EX,3).sl); };
+
+/* lab */
+let S={ps:EX.map(p=>[...p]),q:3};
+const lab=()=>{ const a=fcfs(S.ps), b=rr(S.ps,S.q); draw($('g3'),S.ps,a.sl); res($('r3'),S.ps,a.end); draw($('g4'),S.ps,b.sl); res($('r4'),S.ps,b.end);
+  $('s4').innerHTML=`<table class="num"><thead><tr><th>الدور</th><th>الوقت</th><th>على المعالج</th><th>ضل إلها</th><th>الطابور بعد الدور</th></tr></thead><tbody>${b.log.slice(0,60).map(([i,s,e,l,q],n)=>`<tr><td>${n+1}</td><td><span class="m">${s} – ${e}</span></td><td><code>${P(i)}</code></td><td>${l}</td><td>${q.length?`<span class="nx">${q.map(j=>`<code>${P(j)}</code>`).join('')}</span>`:'فاضي'}</td></tr>`).join('')}</tbody></table>${b.log.length>60?'<p>عرضت أول 60 دور بس.</p>':''}`; };
+const form=()=>{ $('in').innerHTML=S.ps.map(([a,b],i)=>`<tr><td><code>${P(i)}</code></td><td><input id="a${i}" type="number" inputmode="numeric" min="0" max="99" value="${a}" aria-label="وقت وصول ${P(i)}"></td><td><input id="b${i}" type="number" inputmode="numeric" min="1" max="99" value="${b}" aria-label="مدة تنفيذ ${P(i)}"></td><td>${S.ps.length>1?`<button class="x" data-i="${i}" aria-label="احذف ${P(i)}">حذف</button>`:''}</td></tr>`).join(''); $('quant').value=S.q; $('add').disabled=S.ps.length>=10; };
+const go=()=>{ form(); lab(); };
+const num=(el,lo)=>{ const v=+el.value, ok=el.value!==''&&Number.isInteger(v)&&v>=lo&&v<=99; el.setAttribute('aria-invalid',!ok); return ok?v:null; };
+$('in').oninput=e=>{ const m=e.target.id.match(/^([ab])(\d+)$/); if(!m) return; const v=num(e.target,m[1]==='a'?0:1); if(v!==null){ S.ps[m[2]][m[1]==='a'?0:1]=v; lab(); } };
+$('in').onclick=e=>{ const i=e.target.dataset.i; if(i!==undefined){ S.ps.splice(i,1); go(); } };
+$('quant').oninput=e=>{ const v=num(e.target,1); if(v!==null){ S.q=v; lab(); } };
+$('add').onclick=()=>{ if(S.ps.length<10){ S.ps.push([S.ps.length,3]); go(); } };
+$('ex1').onclick=()=>{ S={ps:EX.map(p=>[...p]),q:3}; go(); };
+$('ex2').onclick=()=>{ S={ps:[[0,2],[1,3]],q:2}; go(); };
+
+/* one part at a time, chosen by the #hash; without script the whole page is simply visible */
+const A=['env','anatomy','cmds','chmod','keys','gcc','read','fork','count','mycode'], B=['sim','terms','fcfs','rr','vs','sample','lab'], O=[...A,...B,'pattern'], root=document.documentElement, KEY='cs375-done';
+let done=new Set(); try{ done=new Set(JSON.parse(localStorage.getItem(KEY)||'[]')); }catch{}
+const ticks=()=>{ for(const a of all('.band li a')) a.classList.toggle('done',done.has(a.hash.slice(1))); };
+const name=i=>i==='pattern'?'نمط أسئلة الدكاترة':$(i).querySelector('h3').textContent;
+O.forEach((id,n)=>{ const box=(id==='pattern'?$('focus'):$(id)).firstElementChild;
+  if(id!=='pattern'){ const g=A.includes(id)?A:B, c=document.createElement('p'); c.className='crumb'; c.textContent=`${g===A?'المشروع الأول':'المشروع الثاني'}: ${g.indexOf(id)+1} من ${g.length}`; box.prepend(c); }
+  const pg=document.createElement('nav'); pg.className='pg'; pg.setAttribute('aria-label','التنقل بين الأجزاء');
+  const link=(to,small,big,cls)=>{ const a=document.createElement('a'), s=document.createElement('small'); a.href='#'+to; a.className=cls; s.textContent=small; a.append(s,big); return a; };
+  pg.append(n?link(O[n-1],'رجوع',name(O[n-1]),''):link('home','رجوع','الرئيسية',''));
+  const nx=O[n+1]?link(O[n+1],'خلصته، اللي بعده',name(O[n+1]),'n'):link('home','خلصت كل الأجزاء','الرئيسية','n');
+  nx.addEventListener('click',()=>{ done.add(id); try{ localStorage.setItem(KEY,JSON.stringify([...done])); }catch{} ticks(); });
+  pg.append(nx); box.append(pg); });
+const show=first=>{ if(!root.classList.contains('paged')) return;
+  const el=$(location.hash.slice(1)), sec=el?.closest('main>section'); let id=sec?.id; if(id==='tricks'||id==='focus') id='pattern';
+  const part=O.includes(id), on=part?(id==='pattern'?['pattern','tricks','focus']:[id]):['home','plan','one','two','third'];
+  for(const s of [$('home'),...all('main>section')]) s.classList.toggle('on',on.includes(s.id));
+  document.body.style.background=part&&$(on.at(-1)).matches('.z')?'var(--zone)':'';
+  for(const a of all('.toc a')){ const c=a.hash==='#'+(part?id:'home'); c?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'); if(c){ const bar=a.parentNode, r=a.getBoundingClientRect(), v=bar.getBoundingClientRect(); bar.scrollLeft+=r.left+r.width/2-v.left-v.width/2; } }
+  stat(); lab();
+  if(el&&el!==sec&&el.id!=='home'||(!part&&sec)||['tricks','focus'].includes(sec?.id)) el.scrollIntoView(); else if(!first) scrollTo(0,0); };
+addEventListener('hashchange',()=>show());
+document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(a&&a.hash===location.hash){ e.preventDefault(); show(); } });
+$('oneb').onclick=()=>{ root.classList.add('paged'); show(); };
+$('allb').onclick=()=>{ root.classList.remove('paged'); document.body.style.background=''; $('home').scrollIntoView(); stat(); lab(); };
+
+const start=d=>{ if(d&&Array.isArray(d.ps)&&d.ps.length) S=d; go(); stat(); root.classList.add('paged'); ticks(); show(true); };
+const hot=window.claude?.hot; hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start(hot?.data);
+let W=0; const ro=new ResizeObserver(()=>{ if(innerWidth!==W){ W=innerWidth; stat(); lab(); } }); ro.observe(document.body);
+}
+</script>
+</body>
+</html>
